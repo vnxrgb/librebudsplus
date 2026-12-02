@@ -24,6 +24,7 @@ import io.github.librebuds.state.DemoBudsRepository
 import io.github.librebuds.state.LinkState
 import io.github.librebuds.state.PersistedState
 import io.github.librebuds.state.StateStore
+import io.github.librebuds.state.samePersistedStateForPower
 import io.github.librebuds.widget.WidgetUpdater
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.MainScope
@@ -96,14 +97,15 @@ class LibreBudsApp : Application() {
     /**
      * Saves the controller's state (never the demo data) once it has been stable for a second,
      * so the next process starts from the last known values and a take-over outlives a restart.
-     * Identical stored values are skipped; most updates still count because they refresh the timestamp.
+     * Identical payloads need not rewrite disk just to refresh a timestamp on every report.
+     * Material changes are still saved promptly; unchanged reports refresh the stored time at most once a minute.
      */
     @OptIn(FlowPreview::class)
     private fun persistState(store: StateStore, bootCount: Int?) {
         appScope.launch {
             controller.state.drop(1)
                 .map { PersistedState.from(it, bootCount) }
-                .distinctUntilChanged()
+                .distinctUntilChanged(::samePersistedStateForPower)
                 .debounce(SAVE_DEBOUNCE_MILLIS)
                 .collect(store::save)
         }

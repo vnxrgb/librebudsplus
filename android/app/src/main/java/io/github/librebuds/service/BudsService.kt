@@ -48,6 +48,7 @@ import io.github.librebuds.state.AppPreferences
 import io.github.librebuds.state.BudsState
 import io.github.librebuds.state.LinkState
 import io.github.librebuds.state.PairHistory
+import io.github.librebuds.state.PresentationGate
 import io.github.librebuds.state.batterySummary
 import io.github.librebuds.ui.components.ProductArt
 import io.github.librebuds.ui.model.Battery
@@ -72,6 +73,8 @@ class BudsService : Service() {
     private val scope = MainScope()
     private var collector: Job? = null
     private val planner = AutoConnectPlanner()
+    private val notificationGate = PresentationGate<Pair<NotificationContent, String?>>()
+    private val islandGate = PresentationGate<Pair<IslandWindow, List<Battery>>>()
 
     // The latest connect launched by this service and the address it is for.
     private var connectJob: Job? = null
@@ -153,7 +156,9 @@ class BudsService : Service() {
     }
 
     private fun enterForeground(state: BudsState): Boolean = try {
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(state), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        val content = notificationText(state)
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(state, content), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        notificationGate.remember(content to state.linkedAddress())
         true
     } catch (e: ForegroundServiceStartNotAllowedException) {
         Log.w(TAG, "Not allowed to start the connection service now", e)
@@ -274,9 +279,16 @@ class BudsService : Service() {
                 if (islandWanted) {
                     showIsland(state)
                 }
-                island?.update(state.battery.toUiBatteries())
-                // Without POST_NOTIFICATIONS the update is dropped; the service keeps running.
-                manager.notify(NOTIFICATION_ID, notification(state))
+                // Only repaint a visible island when its displayed batteries actually change.
+                island?.takeIf { islandHost.islandOpen }?.let { window ->
+                    val batteries = state.battery.toUiBatteries()
+                    islandGate.publish(window to batteries) { window.update(batteries) }
+                }
+                // Settings, timestamps and unrelated reports do not change the notification.
+                val content = notificationText(state)
+                notificationGate.publish(content to state.linkedAddress()) {
+                    manager.notify(NOTIFICATION_ID, notification(state, content))
+                }
                 // A link that just ended may leave another connected pair to switch to.
                 if (state.link == LinkState.CONNECTED || state.link == LinkState.TAKEN_OVER) {
                     recoveryJob?.cancel()
@@ -356,8 +368,7 @@ class BudsService : Service() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
     }
 
-    private fun notification(state: BudsState): Notification {
-        val content = notificationContent(
+    private fun notificationText(state: BudsState): NotificationContent = notificationContent(
             state,
             appName = getString(R.string.app_name),
             connected = getString(R.string.buds_connected),
@@ -365,6 +376,8 @@ class BudsService : Service() {
             takenOver = getString(R.string.controlled_by_other),
             waiting = getString(R.string.notification_waiting),
         )
+
+    private fun notification(state: BudsState, content: NotificationContent): Notification {
         val open = PendingIntent.getActivity(
             this, 0,
             MainActivity.openIntent(this, state.linkedAddress()),

@@ -41,6 +41,8 @@ class BeaconReceiver : BroadcastReceiver() {
         }
         // With hardware filtering the scan also reports when the beacon goes away; that is not a case opening.
         if (isMatchLost(intent.getIntExtra(BluetoothLeScanner.EXTRA_CALLBACK_TYPE, ScanSettings.CALLBACK_TYPE_ALL_MATCHES))) return
+        // Ignore an in-flight scan delivery after the user switched case popups off.
+        if (!AppPreferences(context).popupEnabled) return
         val results = intent.getParcelableArrayListExtra(BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT, ScanResult::class.java)
             ?: return
         val pending = goAsync()
@@ -54,7 +56,9 @@ class BeaconReceiver : BroadcastReceiver() {
             }
             BtWorker.main {
                 try {
-                    for ((model, art) in shows) PopupPresenter.show(app, model, art)
+                    if (AppPreferences(app).popupEnabled) {
+                        for ((model, art) in shows) PopupPresenter.show(app, model, art)
+                    }
                 } finally {
                     pending.finish()
                 }
@@ -70,6 +74,7 @@ class BeaconReceiver : BroadcastReceiver() {
     private fun judge(app: LibreBudsApp, results: List<ScanResult>): List<Pair<PopupModel, PopupArt>> {
         val context: Context = app
         val preferences = AppPreferences(context)
+        if (!preferences.popupEnabled) return emptyList()
         val associated = associatedProfile(context, app.registry)
         val rawResults = results.map { RawSighting(it.device.address, it.rssi, it.scanRecord?.getServiceData(FDEE)) }
         // Wall clock, like the stored cooldown; the results' own timestamps are elapsed realtime.

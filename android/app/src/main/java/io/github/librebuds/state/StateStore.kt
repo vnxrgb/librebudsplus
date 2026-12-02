@@ -121,3 +121,13 @@ class StateStore(context: Context) {
         const val KEY = "state"
     }
 }
+
+/** Suppress timestamp-only persistence churn, not actual battery, ANC or connection changes. */
+internal fun samePersistedStateForPower(previous: PersistedState, next: PersistedState): Boolean {
+    if (previous.copy(updatedAtMillis = next.updatedAtMillis) != next) return false
+    val before = previous.updatedAtMillis
+    val after = next.updatedAtMillis
+    if (before == after) return true
+    if (before == null || after == null) return false
+    return after - before in 0 until 60_000L
+}
