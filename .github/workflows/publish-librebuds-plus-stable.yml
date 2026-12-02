@@ -1,15 +1,19 @@
-name: Publish LibreBuds+ signed stable v1.3.0
+name: Publish LibreBuds+ signed stable v1.3.1
 
 on:
   push:
     branches: [main]
+    paths:
+      - android/app/build.gradle.kts
+      - .github/workflows/publish-librebuds-plus-stable.yml
+      - RELEASE_NOTES_v1.3.1.md
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: librebuds-plus-stable-v1.3.0
+  group: librebuds-plus-stable-v1.3.1
   cancel-in-progress: false
 
 jobs:
@@ -28,8 +32,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/main"
-          if gh release view v1.3.0 >/dev/null 2>&1; then
-            echo "::error::Stable v1.3.0 already published; refusing to replace it."
+          if gh release view v1.3.1 >/dev/null 2>&1; then
+            echo "::error::Stable v1.3.1 already published; refusing to replace it."
             exit 1
           fi
 
@@ -111,7 +115,7 @@ jobs:
         working-directory: android
         run: ./gradlew :app:assembleRelease --no-daemon
 
-      - name: Verify stable ID, version and same v1.2.0 signing lineage
+      - name: Verify stable ID, version and same v1.3.0 signing lineage
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -122,9 +126,9 @@ jobs:
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$aapt" && test -x "$apksigner"
           "$apksigner" verify --print-certs "$candidate" > "$RUNNER_TEMP/new-cert.txt"
-          mkdir -p "$RUNNER_TEMP/stable-v1.2.0"
-          gh release download v1.2.0 --pattern librebuds-plus-v1.2.0.apk --dir "$RUNNER_TEMP/stable-v1.2.0"
-          previous="$RUNNER_TEMP/stable-v1.2.0/librebuds-plus-v1.2.0.apk"
+          mkdir -p "$RUNNER_TEMP/stable-v1.3.0"
+          gh release download v1.3.0 --pattern librebuds-plus-v1.3.0.apk --dir "$RUNNER_TEMP/stable-v1.3.0"
+          previous="$RUNNER_TEMP/stable-v1.3.0/librebuds-plus-v1.3.0.apk"
           test -s "$previous"
           "$apksigner" verify --print-certs "$previous" > "$RUNNER_TEMP/old-cert.txt"
           "$aapt" dump badging "$candidate" > "$RUNNER_TEMP/new-badging.txt"
@@ -148,17 +152,17 @@ jobs:
               return match.group(1),int(match.group(2)),match.group(3)
           oldcert=cert('old-cert.txt')
           newcert=cert('new-cert.txt')
-          if newcert != oldcert: raise SystemExit('Signing certificate differs from published v1.2.0; refusing a non-upgradeable stable APK.')
+          if newcert != oldcert: raise SystemExit('Signing certificate differs from published v1.3.0; refusing a non-upgradeable stable APK.')
           previous=version('old-badging.txt')
           current=version('new-badging.txt')
           if current[0]!='io.github.librebuds' or current[0]!=previous[0]:
               raise SystemExit(f'Stable package identity mismatch: {previous[0]} -> {current[0]}')
-          if current[1]!=23 or current[1]<=previous[1] or current[2]!='1.3.0':
+          if current[1]!=24 or current[1]<=previous[1] or current[2]!='1.3.1':
               raise SystemExit(f'Wrong stable version: {previous} -> {current}')
-          print(f'Verified stable upgrade: {previous} -> {current}; signing certificate matches v1.2.0')
+          print(f'Verified stable upgrade: {previous} -> {current}; signing certificate matches v1.3.0')
           PY
-          cp "$candidate" "$RUNNER_TEMP/librebuds-plus-v1.3.0.apk"
-          (cd "$RUNNER_TEMP" && sha256sum librebuds-plus-v1.3.0.apk > librebuds-plus-v1.3.0.apk.sha256)
+          cp "$candidate" "$RUNNER_TEMP/librebuds-plus-v1.3.1.apk"
+          (cd "$RUNNER_TEMP" && sha256sum librebuds-plus-v1.3.1.apk > librebuds-plus-v1.3.1.apk.sha256)
 
       - name: Remove signing secrets from runner
         if: always()
@@ -167,21 +171,21 @@ jobs:
       - name: Upload signed stable build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: librebuds-plus-v1.3.0-signed
+          name: librebuds-plus-v1.3.1-signed
           path: |
-            ${{ runner.temp }}/librebuds-plus-v1.3.0.apk
-            ${{ runner.temp }}/librebuds-plus-v1.3.0.apk.sha256
+            ${{ runner.temp }}/librebuds-plus-v1.3.1.apk
+            ${{ runner.temp }}/librebuds-plus-v1.3.1.apk.sha256
           if-no-files-found: error
 
-      - name: Publish immutable stable release v1.3.0
+      - name: Publish immutable stable release v1.3.1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create v1.3.0 \
-            "$RUNNER_TEMP/librebuds-plus-v1.3.0.apk#librebuds-plus-v1.3.0.apk" \
-            "$RUNNER_TEMP/librebuds-plus-v1.3.0.apk.sha256#librebuds-plus-v1.3.0.apk.sha256" \
+          gh release create v1.3.1 \
+            "$RUNNER_TEMP/librebuds-plus-v1.3.1.apk#librebuds-plus-v1.3.1.apk" \
+            "$RUNNER_TEMP/librebuds-plus-v1.3.1.apk.sha256#librebuds-plus-v1.3.1.apk.sha256" \
             --target "$GITHUB_SHA" \
-            --title "LibreBuds+ v1.3.0 — Stable" \
-            --notes-file RELEASE_NOTES_v1.3.0.md \
+            --title "LibreBuds+ v1.3.1 — Stable" \
+            --notes-file RELEASE_NOTES_v1.3.1.md \
             --latest

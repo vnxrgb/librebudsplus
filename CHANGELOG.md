@@ -4,6 +4,14 @@ All notable changes to the **LibreBuds+** community fork are documented here.
 
 This fork is based on [LibreBuds](https://github.com/librebuds/librebuds), with interface inspiration from [QuickBuds by spizganed](https://github.com/spizganed/QuickBuds). See [NOTICE](NOTICE) and [LICENSE](LICENSE) for acknowledgments and license terms.
 
+## [1.3.1] — Battery optimization
+
+- Reduced redundant notifications, widgets, connection island and Quick Settings updates.
+- Reduced background command polling and unnecessary timestamp-only writes.
+- Ignore queued case popup results when disabled.
+
+Real-device battery savings and reconnection reliability require device testing.
+
 ## [1.3.0] — Connection reliability
 
 - Improved automatic control connection recovery and command priority.
