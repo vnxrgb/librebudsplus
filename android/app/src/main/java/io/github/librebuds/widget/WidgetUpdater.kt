@@ -10,16 +10,22 @@ import io.github.librebuds.qs.BudsTileService
 import io.github.librebuds.state.AppPreferences
 import io.github.librebuds.state.BudsRepository
 import io.github.librebuds.state.BudsState
+import io.github.librebuds.state.PresentationGate
+import io.github.librebuds.qs.tileModel
+import io.github.librebuds.ui.model.NoiseControlMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Pushes every earbud state change to the home-screen widgets and the Quick Settings tile. */
+/** Pushes only visible changes to home-screen widgets and the Quick Settings tile. */
 class WidgetUpdater(
     context: Context,
     private val repository: BudsRepository,
     private val scope: CoroutineScope,
 ) {
     private val context = context.applicationContext
+    private val batteryGate = PresentationGate<List<Any?>>()
+    private val noiseGate = PresentationGate<List<Any?>>()
+    private val tileGate = PresentationGate<io.github.librebuds.qs.TileModel>()
 
     fun start() {
         scope.launch {
@@ -31,12 +37,24 @@ class WidgetUpdater(
     }
 
     private fun push(state: BudsState) {
-        val manager = AppWidgetManager.getInstance(context)
-        manager.getAppWidgetIds(ComponentName(context, BatteryWidget::class.java)).takeIf { it.isNotEmpty() }
-            ?.let { manager.updateAppWidget(it, BatteryWidget.render(context, state)) }
-        manager.getAppWidgetIds(ComponentName(context, NoiseControlWidget::class.java)).takeIf { it.isNotEmpty() }
-            ?.let { manager.updateAppWidget(it, NoiseControlWidget.render(context, state, AppPreferences(context).showOffMode)) }
-        TileService.requestListeningState(context, ComponentName(context, BudsTileService::class.java))
+        val battery = state.battery.takeIf { state.isConnected }
+        val batteryKey = listOf(battery?.left, battery?.right, battery?.case,
+            battery?.leftCharging, battery?.rightCharging, battery?.caseCharging)
+        batteryGate.publish(batteryKey) {
+            val manager = AppWidgetManager.getInstance(context)
+            manager.getAppWidgetIds(ComponentName(context, BatteryWidget::class.java)).takeIf { it.isNotEmpty() }
+                ?.let { manager.updateAppWidget(it, BatteryWidget.render(context, state)) }
+        }
+        val showOff = AppPreferences(context).showOffMode
+        val noiseKey = listOf(state.profileId, showOff, NoiseControlMode.of(state.anc).takeIf { state.isConnected })
+        noiseGate.publish(noiseKey) {
+            val manager = AppWidgetManager.getInstance(context)
+            manager.getAppWidgetIds(ComponentName(context, NoiseControlWidget::class.java)).takeIf { it.isNotEmpty() }
+                ?.let { manager.updateAppWidget(it, NoiseControlWidget.render(context, state, showOff)) }
+        }
+        tileGate.publish(tileModel(state)) {
+            TileService.requestListeningState(context, ComponentName(context, BudsTileService::class.java))
+        }
     }
 
     private companion object {

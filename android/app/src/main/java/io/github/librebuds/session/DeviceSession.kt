@@ -18,7 +18,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.yield
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -75,7 +74,8 @@ class DeviceSession(
                 val count = link.read(buffer)
                 if (count < 0) break
                 if (count == 0) {
-                    yield()
+                    // A transport returning repeated empty reads must not spin the CPU.
+                    delay(25)
                     continue
                 }
                 val chunk = buffer.copyOf(count)
@@ -186,7 +186,9 @@ class DeviceSession(
                     requestLock.unlock()
                 }
             }
-            delay(10)
+            // Background settings reads need not wake the scheduler 100 times a second
+            // while a user command owns the transport.
+            delay(50)
         }
     }
 
