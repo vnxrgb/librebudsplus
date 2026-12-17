@@ -22,7 +22,6 @@ package io.github.librebuds.popup
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.annotation.SuppressLint
@@ -44,7 +43,6 @@ import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -53,8 +51,6 @@ import android.widget.TextView
 import android.widget.ProgressBar
 import android.graphics.drawable.GradientDrawable
 import io.github.librebuds.ui.components.ProductArt
-import io.github.librebuds.ui.components.ProductScene
-import io.github.librebuds.ui.components.RealtimeProductView
 import io.github.librebuds.ui.theme.SurfacePalette
 import androidx.core.graphics.get
 import io.github.librebuds.LibreBudsApp
@@ -89,7 +85,7 @@ class PopupWindow(
     private var stateCollector: Job? = null
     private var model: PopupModel? = null
     private var clip: ClipPlayer? = null
-    private val productAnimators = mutableListOf<ObjectAnimator>()
+    private var officialArt: Huawei6iAnimation? = null
     private var switchingMode = false
 
     override val isOpen: Boolean
@@ -165,7 +161,7 @@ class PopupWindow(
                 mView.alpha = 0f
                 mWindowManager.addView(mView, mParams)
                 slideInOnFirstDraw()
-                startProductMotion()
+                officialArt?.show(model.connected, model.subModelId)
 
                 collectState()
 
@@ -208,8 +204,12 @@ class PopupWindow(
 
     /** Replaces the shown model, for example with the exact battery once the earbuds connected. */
     fun update(model: PopupModel) {
+        val previous = this.model
         this.model = model
         if (!isOpen) return
+        if (previous?.connected != model.connected || previous?.subModelId != model.subModelId) {
+            officialArt?.show(model.connected, model.subModelId)
+        }
         mView.findViewById<TextView>(R.id.name).text = model.title
         showStatus(model.connected)
         showBatteries(model.batteries)
@@ -301,7 +301,7 @@ class PopupWindow(
 
     private fun showProduct(model: PopupModel) {
         releasePlayer()
-        stopProductMotion()
+        stopOfficialArt()
         val slot = mView.findViewById<FrameLayout>(R.id.popup_art)
         slot.removeAllViews()
         if (ProductArt.useTextOnlyBatteryArt(model.profileId)) {
@@ -309,10 +309,9 @@ class PopupWindow(
             return
         }
         slot.visibility = View.VISIBLE
-        if (model.profileId == "freebuds-6i" && io.github.librebuds.state.AppPreferences(context).realtimeProductPreview) {
-            slot.addView(RealtimeProductView(context, ProductScene.POPUP, SurfacePalette(context).surface,
-                listOf(ProductArt.bud(true, model.art, model.profileId), ProductArt.bud(false, model.art, model.profileId), ProductArt.case(model.profileId))),
-                FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        if (model.profileId == "freebuds-6i") {
+            slot.layoutParams = slot.layoutParams.apply { height = (144 * context.resources.displayMetrics.density).toInt() }
+            officialArt = Huawei6iAnimation(context, slot)
             return
         }
         // Each image lines up with its own battery reading below.
@@ -329,7 +328,7 @@ class PopupWindow(
             ProductArt.bud(false, model.art, model.profileId),
             ProductArt.case(model.profileId)
         )
-        resources.forEachIndexed { index, resource ->
+        resources.forEach { resource ->
             val image = ImageView(context).apply {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 scaleType = ImageView.ScaleType.FIT_CENTER
@@ -338,32 +337,14 @@ class PopupWindow(
                 cameraDistance = 1000f * density
             }
             parts.addView(image, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-            // A bounded perspective tilt is appropriate for the transparent 2D artwork;
-            // never turn it edge-on or show a mirrored, fabricated rear surface.
-            if (index < 2) {
-                val direction = if (index == 0) 1f else -1f
-                productAnimators += ObjectAnimator.ofPropertyValuesHolder(image,
-                    PropertyValuesHolder.ofFloat(View.ROTATION_Y, -24f * direction, 24f * direction),
-                    PropertyValuesHolder.ofFloat(View.ROTATION, -5f * direction, 5f * direction)
-                ).apply {
-                    duration = 1400L
-                    repeatMode = ValueAnimator.REVERSE
-                    repeatCount = ValueAnimator.INFINITE
-                    interpolator = AccelerateDecelerateInterpolator()
-                }
-            }
+
         }
         slot.addView(parts, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
     }
 
-    private fun startProductMotion() {
-        if (!ValueAnimator.areAnimatorsEnabled()) return
-        productAnimators.forEach { it.start() }
-    }
-
-    private fun stopProductMotion() {
-        productAnimators.forEach { it.cancel() }
-        productAnimators.clear()
+    private fun stopOfficialArt() {
+        officialArt?.close()
+        officialArt = null
     }
 
     private fun showArt(art: PopupArt) {
@@ -492,8 +473,7 @@ class PopupWindow(
         try {
             if (isClosing || mView.parent == null) return
             isClosing = true
-            stopProductMotion()
-            (mView.findViewById<FrameLayout>(R.id.popup_art).getChildAt(0) as? RealtimeProductView)?.pauseRendering()
+            stopOfficialArt()
 
             autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
             stateCollector?.cancel()
@@ -521,7 +501,7 @@ class PopupWindow(
 
     private fun removeView() {
         autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
-        stopProductMotion()
+        stopOfficialArt()
         releasePlayer()
         stateCollector?.cancel()
         stateCollector = null

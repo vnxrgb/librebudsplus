@@ -59,8 +59,6 @@ import io.github.librebuds.ui.components.NoiseControlSettings
 import io.github.librebuds.ui.components.QuickActionsPanel
 import io.github.librebuds.ui.components.EliteNavigation
 import io.github.librebuds.ui.components.ProductArt
-import io.github.librebuds.ui.components.Product3DPreview
-import io.github.librebuds.ui.components.ProductScene
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Box
@@ -206,8 +204,7 @@ fun DeviceScreen(
                                     .clip(RoundedCornerShape(26.dp))
                                     .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), Color.Transparent))),
                                     contentAlignment = Alignment.Center) {
-                                    Product3DPreview(pair.profileId, ProductScene.HOME,
-                                        ProductArt.hero(pair.art, pair.profileId), Modifier.size(150.dp))
+                                    Image(painterResource(ProductArt.hero(pair.art, pair.profileId)), null, Modifier.size(150.dp))
                                 }
                             }
                             if (batteries.isNotEmpty()) BatteryView(batteries, pair.art, pair.profileId)

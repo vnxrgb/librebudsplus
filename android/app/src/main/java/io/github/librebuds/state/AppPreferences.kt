@@ -53,11 +53,6 @@ class AppPreferences(context: Context) {
             .getOrDefault(PopupStyle.CARD)
         set(value) = prefs.edit { putString("popup_style", value.name) }
 
-    /** Off by default until the approximate 6i models have been visually validated. */
-    var realtimeProductPreview: Boolean
-        get() = prefs.getBoolean("realtime_product_preview", false)
-        set(value) = prefs.edit { putBoolean("realtime_product_preview", value) }
-
     var popupDurationSeconds: Int
         get() = prefs.getInt("popup_duration_seconds", 0).takeIf { it in listOf(0, 5, 10, 15, 20) } ?: 0
         set(value) = prefs.edit { putInt("popup_duration_seconds", value) }

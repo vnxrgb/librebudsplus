@@ -19,8 +19,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
 import io.github.librebuds.ui.components.ProductArt
-import io.github.librebuds.ui.components.Product3DPreview
-import io.github.librebuds.ui.components.ProductScene
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -193,11 +191,7 @@ fun DeviceSettingsSections(
                 Surface(shape = RoundedCornerShape(26.dp), color = if (side == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.weight(1f).clickable { side = index }) {
                     Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (!ProductArt.useTextOnlyBatteryArt(profileId)) {
-                            val drawable = ProductArt.bud(index == 0, productShape, profileId)
-                            if (side == index) Product3DPreview(profileId, if (index == 0) ProductScene.LEFT else ProductScene.RIGHT, drawable, Modifier.size(78.dp))
-                            else Image(painterResource(drawable), null, Modifier.size(78.dp))
-                        }
+                        if (!ProductArt.useTextOnlyBatteryArt(profileId)) Image(painterResource(ProductArt.bud(index == 0, productShape, profileId)), null, Modifier.size(78.dp))
                         Text(stringResource(label), color = if (side == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                     }
                 }

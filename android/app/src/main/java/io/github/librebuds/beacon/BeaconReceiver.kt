@@ -104,7 +104,7 @@ class BeaconReceiver : BroadcastReceiver() {
         for (verdict in verdicts) {
             if (verdict.decision != PopupDecision.SHOW) continue
             val profile = verdict.profile ?: continue
-            shows += popupModel(profile, verdict.batteries) to artFor(profile.id, profile.art)
+            shows += popupModel(profile, verdict.batteries, verdict.sighting.beacon.subModelId) to artFor(profile.id, profile.art)
             preferences.markPopupShown(cooldownKey(verdict.sighting.beacon), verdict.sighting.atMillis)
         }
         return shows

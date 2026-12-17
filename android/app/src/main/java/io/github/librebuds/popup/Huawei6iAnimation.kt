@@ -1,0 +1,129 @@
+// LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.librebuds.popup
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.ImageDecoder
+import android.graphics.drawable.Animatable2
+import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import io.github.librebuds.R
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+
+/** Huawei's 000153 manifest: white=01, black=02, purple=07. */
+internal fun huawei6iColor(subModelId: Int?): String = when (subModelId) {
+    0x01 -> "01"
+    0x07 -> "07"
+    else -> "02"
+}
+
+/** Original Huawei frames decoded as animated WebP. No GPU model, audio focus or runtime network.
+ * State changes cancel old decode jobs; the native drawable stops when the popup closes.
+ */
+internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout) {
+    private val handler = Handler(Looper.getMainLooper())
+    private val image = ImageView(context).apply {
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        setImageResource(R.drawable.hero_freebuds_6i)
+    }
+    private var generation = 0
+    private var job: Future<*>? = null
+    private var closed = false
+    private var color: String? = null
+    private var connectedState: Boolean? = null
+    private var playing: AnimatedImageDrawable? = null
+
+    init {
+        slot.addView(image, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    fun show(connected: Boolean, subModelId: Int?) {
+        if (closed) return
+        val nextColor = huawei6iColor(subModelId)
+        if (connectedState == connected && color == nextColor) return
+        connectedState = connected
+        color = nextColor
+        val token = ++generation
+        job?.cancel(true)
+        stopDrawable()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            loadStatic(token, nextColor)
+            return
+        }
+        load(token, nextColor, if (connected) "connected" else "detect", false)
+    }
+
+    private fun load(token: Int, color: String, state: String, repeat: Boolean) {
+        val suffix = if (repeat) "_repeat" else ""
+        job = worker.submit {
+            val drawable = decode("huawei6i/$color/$state$suffix.webp")
+            handler.post {
+                if (closed || token != generation) return@post
+                if (drawable == null) {
+                    if (!repeat) loadStatic(token, color)
+                    return@post
+                }
+                stopDrawable()
+                image.setImageDrawable(drawable)
+                if (drawable is AnimatedImageDrawable) {
+                    playing = drawable
+                    drawable.repeatCount = if (repeat) AnimatedImageDrawable.REPEAT_INFINITE else 0
+                    if (!repeat) {
+                        drawable.registerAnimationCallback(object : Animatable2.AnimationCallback() {
+                            override fun onAnimationEnd(d: Drawable?) {
+                                if (!closed && token == generation && playing === drawable) {
+                                    load(token, color, state, true)
+                                }
+                            }
+                        })
+                    }
+                    drawable.start()
+                }
+            }
+        }
+    }
+
+    private fun loadStatic(token: Int, color: String) {
+        job = worker.submit {
+            val drawable = decode("huawei6i/$color/product.png")
+            handler.post {
+                if (closed || token != generation) return@post
+                if (drawable != null) image.setImageDrawable(drawable)
+                else image.setImageResource(R.drawable.hero_freebuds_6i)
+            }
+        }
+    }
+
+    private fun decode(path: String): Drawable? = runCatching {
+        ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.assets, path))
+    }.onFailure { Log.w("Huawei6iAnimation", "Media unavailable: $path", it) }.getOrNull()
+
+    private fun stopDrawable() {
+        playing?.clearAnimationCallbacks()
+        playing?.stop()
+        playing = null
+    }
+
+    fun close() {
+        closed = true
+        generation++
+        job?.cancel(true)
+        job = null
+        stopDrawable()
+        handler.removeCallbacksAndMessages(null)
+    }
+
+    private companion object {
+        val worker = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "huawei6i-media").apply { isDaemon = true }
+        }
+    }
+}

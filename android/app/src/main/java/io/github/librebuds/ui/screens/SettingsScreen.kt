@@ -245,7 +245,6 @@ private fun EverydayPreferences(popupEnabled: Boolean, onPopupEnabledChange: (Bo
     var charged by remember { mutableStateOf(preferences.chargeCompleteAlerts) }
     var imbalance by remember { mutableStateOf(preferences.batteryImbalanceAlerts) }
     var haptics by remember { mutableStateOf(preferences.noiseHaptics) }
-    var realtime by remember { mutableStateOf(preferences.realtimeProductPreview) }
     if (!batteryOnly) StyledList {
                 StyledToggle(
                     label = stringResource(R.string.unified_connection_popup),
@@ -262,9 +261,6 @@ private fun EverydayPreferences(popupEnabled: Boolean, onPopupEnabledChange: (Bo
                     }
                 )
 
-        StyledToggle(label = stringResource(R.string.realtime_product_preview),
-            description = stringResource(R.string.realtime_product_preview_description), checked = realtime,
-            onCheckedChange = { realtime = it; preferences.realtimeProductPreview = it })
         StyledListItem(
             name = stringResource(R.string.everyday_popup_duration),
             description = if (duration == 0) stringResource(R.string.everyday_default) else stringResource(R.string.everyday_seconds, duration),
