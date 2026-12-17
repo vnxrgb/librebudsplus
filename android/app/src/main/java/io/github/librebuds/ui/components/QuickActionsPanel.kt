@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +37,7 @@ private data class Shortcut(
     val name: String,
     val detail: String,
     val active: Boolean,
+    val icon: Int,
     val onClick: () -> Unit
 )
 
@@ -50,6 +55,7 @@ fun QuickActionsPanel(
                 name = stringResource(R.string.quick_wear_detection),
                 detail = stringResource(if (enabled) R.string.on else R.string.off),
                 active = enabled,
+                icon = R.drawable.elite_wear,
                 onClick = { onChange(SettingChange.Wear(!enabled)) }
             ))
         }
@@ -58,6 +64,7 @@ fun QuickActionsPanel(
                 name = stringResource(if (model.dynamicLatency) R.string.dynamic_latency else R.string.low_latency),
                 detail = stringResource(if (enabled) R.string.on else R.string.off),
                 active = enabled,
+                icon = R.drawable.elite_latency,
                 onClick = { onChange(SettingChange.LowLatencyChange(!enabled)) }
             ))
         }
@@ -66,6 +73,7 @@ fun QuickActionsPanel(
                 name = stringResource(R.string.audio_priority),
                 detail = picker.current?.let { optionLabel(picker, it) } ?: stringResource(R.string.not_reported),
                 active = false,
+                icon = R.drawable.elite_priority,
                 onClick = { audioPickerOpen = true }
             ))
         }
@@ -74,6 +82,7 @@ fun QuickActionsPanel(
                 name = stringResource(R.string.quick_multipoint),
                 detail = stringResource(R.string.quick_manage),
                 active = false,
+                icon = R.drawable.elite_multipoint,
                 onClick = onOpenMultipoint
             ))
         }
@@ -94,8 +103,8 @@ fun QuickActionsPanel(
             ) {
                 rowEntries.forEach { item ->
                     Surface(
-                        modifier = Modifier.weight(1f).height(84.dp).clickable(onClick = item.onClick),
-                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier.weight(1f).height(76.dp).clickable(onClick = item.onClick),
+                        shape = RoundedCornerShape(18.dp),
                         color = if (item.active) colors.primaryContainer else colors.surfaceContainerLow,
                         contentColor = if (item.active) colors.onPrimaryContainer else colors.onSurface
                     ) {
@@ -103,12 +112,15 @@ fun QuickActionsPanel(
                             modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 13.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(painterResource(item.icon), null, modifier = Modifier.size(18.dp), tint = if (item.active) colors.primary else colors.onSurfaceVariant)
                             Text(
                                 text = item.name,
                                 style = MaterialTheme.typography.labelMediumEmphasized,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            }
                             Text(
                                 text = item.detail,
                                 style = MaterialTheme.typography.labelSmall,

@@ -9,6 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.AlertDialog
@@ -54,6 +61,7 @@ private enum class Slot(val label: Int, val defaults: SoundPreset) {
     WORK(R.string.everyday_work, SoundPreset(NoiseControlMode.AWARENESS, false)),
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: List<NoiseControlMode>) {
     if (modes.isEmpty() && model.lowLatency == null && model.equalizer == null) return
@@ -109,29 +117,31 @@ internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: L
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.everyday_sound_profiles), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         }
-        Slot.entries.chunked(2).forEach { entries ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                entries.forEach { slot ->
-                    val preset = saved[slot] ?: slot.defaults
-                    val selected = (preset.mode == null || preset.mode == NoiseControlMode.of(state.anc)) &&
-                        (preset.latency == null || model.lowLatency == null || preset.latency == model.lowLatency) &&
-                        (preset.eq == null || preset.eq == model.equalizer?.current) &&
-                        (preset.level == null || preset.level == state.anc?.level)
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.weight(1f).clickable(enabled = !running) { apply(slot) }
-                    ) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(stringResource(slot.label), style = MaterialTheme.typography.titleSmall)
-                            TextButton(enabled = !running, onClick = { edit = slot }) {
-                                Text(stringResource(R.string.everyday_customize), style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Slot.entries.forEach { slot ->
+                val preset = saved[slot] ?: slot.defaults
+                val matches = (preset.mode == null || preset.mode == NoiseControlMode.of(state.anc)) &&
+                    (preset.latency == null || model.lowLatency == null || preset.latency == model.lowLatency) &&
+                    (preset.eq == null || preset.eq == model.equalizer?.current) &&
+                    (preset.level == null || preset.level == state.anc?.level)
+                val icon = when(slot) {
+                    Slot.MUSIC -> R.drawable.elite_music
+                    Slot.GAMING -> R.drawable.elite_gaming
+                    Slot.TRAVEL -> R.drawable.elite_travel
+                    Slot.WORK -> R.drawable.elite_work
+                }
+                Surface(shape = RoundedCornerShape(18.dp),
+                    color = if (matches) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.weight(1f).combinedClickable(enabled = !running, onClick = { apply(slot) }, onLongClick = { edit = slot })) {
+                    Column(Modifier.heightIn(min = 78.dp).padding(vertical = 12.dp, horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(painterResource(icon), null, tint = if (matches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                        Text(stringResource(slot.label), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                     }
                 }
             }
         }
+        Text(stringResource(R.string.elite_hold_profile), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (running) Text(stringResource(R.string.everyday_applying), style = MaterialTheme.typography.bodySmall)
         message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
     }

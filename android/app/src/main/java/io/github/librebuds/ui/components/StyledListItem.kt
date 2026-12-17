@@ -414,7 +414,7 @@ private fun StyledListItemContent(
                     content = {
                         Text(
                             text = name,
-                            style = MaterialTheme.typography.labelMediumEmphasized,
+                            style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.alpha(contentAlpha).padding(
                                 top = 2.dp,
                                 bottom = if (description != null) 0.dp else 2.dp

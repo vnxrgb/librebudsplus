@@ -67,7 +67,7 @@ fun NoiseControlSettings(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(30.dp))
+                .clip(RoundedCornerShape(22.dp))
                 .background(colors.surfaceContainerHigh)
                 .padding(4.dp)
                 .selectableGroup(),
@@ -77,16 +77,16 @@ fun NoiseControlSettings(
             options.forEach { option ->
                 val active = selected == option.mode
                 val fill = animateColorAsState(
-                    targetValue = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
+                    targetValue = if (active) colors.primary else colors.surfaceContainerHigh,
                     animationSpec = tween(220),
                     label = "ANC selection"
                 )
-                val ink = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant
+                val ink = if (active) colors.onPrimary else colors.onSurfaceVariant
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(88.dp)
-                        .clip(RoundedCornerShape(26.dp))
+                        .height(72.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(fill.value)
                         .selectable(
                             selected = active,
@@ -112,7 +112,7 @@ fun NoiseControlSettings(
                             )
                         }
                         Box(
-                            modifier = Modifier.height(36.dp).fillMaxWidth(),
+                            modifier = Modifier.height(27.dp).fillMaxWidth(),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(

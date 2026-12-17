@@ -128,10 +128,9 @@ fun StyledScaffold(
                                 if (showBackButton) {
                                     Row {
                                         Spacer(modifier = Modifier.width(12.dp))
-                                        FilledTonalIconButton(
+                                        androidx.compose.material3.IconButton(
                                             onClick = onNavigateBack,
-                                            modifier = Modifier.size(44.dp),
-                                            shape = RoundedCornerShape(15.dp)
+                                            modifier = Modifier.size(44.dp)
                                         ) {
                                             Icon(
                                                 Icons.AutoMirrored.Default.ArrowBack,

@@ -17,7 +17,7 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit { putBoolean("onboarding_done", value) }
 
     var accentPreset: AccentPreset
-        get() = runCatching { AccentPreset.valueOf(prefs.getString("accent_preset", AccentPreset.MINT.name)!!) }.getOrDefault(AccentPreset.MINT)
+        get() = runCatching { AccentPreset.valueOf(prefs.getString("accent_preset", AccentPreset.VIOLET.name)!!) }.getOrDefault(AccentPreset.VIOLET)
         set(value) = prefs.edit { putString("accent_preset", value.name) }
 
     var amoledBlack: Boolean

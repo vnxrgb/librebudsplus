@@ -41,6 +41,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -214,7 +215,8 @@ private fun StyledToggleContent(
                         checked = currentChecked,
                         onCheckedChange = onCheckedChange,
                         modifier = Modifier.padding(end = if (header) 8.dp else 0.dp),
-                        enabled = enabled
+                        enabled = enabled,
+                        colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.onPrimary, checkedTrackColor = MaterialTheme.colorScheme.primary)
                     )
                 },
                 supportingContent = description?.let {
@@ -232,7 +234,7 @@ private fun StyledToggleContent(
                 content = {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelMediumEmphasized,
+                        style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier
                             .padding(
                                 top = if (header) 8.dp else 4.dp,

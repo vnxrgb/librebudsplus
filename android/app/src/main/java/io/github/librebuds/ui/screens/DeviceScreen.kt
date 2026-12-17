@@ -57,7 +57,14 @@ import io.github.librebuds.ui.SettingsViewModel
 import io.github.librebuds.ui.components.BatteryView
 import io.github.librebuds.ui.components.NoiseControlSettings
 import io.github.librebuds.ui.components.QuickActionsPanel
-import io.github.librebuds.ui.components.PremiumSegmentedTabs
+import io.github.librebuds.ui.components.EliteNavigation
+import io.github.librebuds.ui.components.ProductArt
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.Crossfade
 import io.github.librebuds.ui.components.StyledButton
 import io.github.librebuds.ui.components.StyledIconButton
 import io.github.librebuds.ui.components.StyledScaffold
@@ -155,12 +162,6 @@ fun DeviceScreen(
                     onTakeOver = viewModel::takeOver
                 )
             }
-            if (notice == LinkNotice.NONE && selectedPage == 0) {
-                Text("● " + stringResource(R.string.buds_connected),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 4.dp))
-            }
             val lastConnection = PairHistory(context).all()[address.uppercase()]
             if (lastConnection != null && !(current && ui.state.isConnected)) {
                 Text(
@@ -170,49 +171,23 @@ fun DeviceScreen(
                 )
             }
             if (!current) return@Column
-            when (selectedPage) {
+            Crossfade(targetState = selectedPage, label = "device page") { page ->
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            when (page) {
                 0 -> {
-                    if (batteries.isNotEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(24.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.device_battery_status),
-                                            style = MaterialTheme.typography.titleSmall
-                                        )
-                                        Text(
-                                            text = pair.model ?: stringResource(R.string.unknown_model),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(if (ui.state.isConnected) R.string.buds_connected else R.string.not_connected),
-                                            style = MaterialTheme.typography.labelSmallEmphasized,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                }
-                                BatteryView(batteries, pair.art, pair.profileId)
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (!ProductArt.useTextOnlyBatteryArt(pair.profileId)) {
+                            Box(Modifier.fillMaxWidth().height(136.dp)
+                                .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), Color.Transparent))),
+                                contentAlignment = Alignment.Center) {
+                                Image(painterResource(ProductArt.thumbnail(pair.art, pair.profileId)), null, Modifier.size(128.dp))
                             }
                         }
+                        Text(stringResource(if (ui.state.isConnected) R.string.buds_connected else R.string.not_connected),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (ui.state.isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (batteries.isNotEmpty()) BatteryView(batteries, pair.art, pair.profileId)
                     }
                     if (ui.state.isConnected && "anc" in ui.state.capabilities) {
                         Surface(
@@ -250,7 +225,7 @@ fun DeviceScreen(
                 1, 2 -> {
                     if (ui.state.isConnected) {
                         DeviceSettingsSections(
-                            settings, audioOnly = selectedPage == 1, onChange = settingsViewModel::apply,
+                            settings, audioOnly = page == 1, onChange = settingsViewModel::apply,
                             onOpenMultipoint = onOpenMultipoint, onRing = settingsViewModel::ring
                         )
                         settings.error?.let { error ->
@@ -271,14 +246,10 @@ fun DeviceScreen(
                 }
                 else -> Unit
             }
+            }
+            }
         }
-        if (current) {
-            PremiumSegmentedTabs(
-                labels = listOf(stringResource(R.string.device_tab_home), stringResource(R.string.device_section_audio), stringResource(R.string.device_tab_controls)),
-                selected = selectedPage, onSelect = { selectedPage = it },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-        }
+        if (current) EliteNavigation(selectedPage, { selectedPage = it }, onOpenSettings)
         }
     }
 }

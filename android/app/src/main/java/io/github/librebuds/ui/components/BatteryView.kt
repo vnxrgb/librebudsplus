@@ -50,7 +50,7 @@ fun BatteryView(
     profileId: String? = null
 ) {
     val parts = batteryParts(batteryList)
-    val ordered = listOf(BatteryPart.LEFT, BatteryPart.CASE, BatteryPart.RIGHT)
+    val ordered = listOf(BatteryPart.LEFT, BatteryPart.RIGHT, BatteryPart.CASE)
         .mapNotNull { kind -> parts.firstOrNull { it.part == kind } }
 
     Row(
@@ -85,66 +85,12 @@ private fun BatterySlot(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(modifier = Modifier.size(70.dp), contentAlignment = Alignment.Center) {
-            Canvas(modifier = Modifier.size(67.dp)) {
-                val stroke = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-                drawArc(
-                    color = track,
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    style = stroke
-                )
-                if (!part.missing) {
-                    drawArc(
-                        color = accent,
-                        startAngle = -90f,
-                        sweepAngle = 360f * progress.value,
-                        useCenter = false,
-                        style = stroke
-                    )
-                }
-            }
-            if (ProductArt.useTextOnlyBatteryArt(profileId)) {
-                // Avoid showing a fictitious TWS earbud or case on a clip, neckband,
-                // eyewear, watch-earbud or over-ear headset. Keep the real percentage.
-                Text(
-                    text = stringResource(part.shortLabel()),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            } else Image(
-                painter = painterResource(ProductArt.part(part.part, art, profileId)),
+        if (!ProductArt.useTextOnlyBatteryArt(profileId)) {
+            Image(painterResource(ProductArt.part(part.part, art, profileId)),
                 contentDescription = stringResource(part.imageLabel()),
                 alpha = if (part.missing) 0.35f else 1f,
-                // Keep the image layer centered independently of the charging badge.
-                // The case artwork has visual weight below the center of its canvas.
-                modifier = Modifier
-                    .size(if (part.part == BatteryPart.CASE) 49.dp else 43.dp)
-                    .offset(y = if (part.part == BatteryPart.CASE) (-4).dp else 0.dp),
-                contentScale = ContentScale.Fit,
-                colorFilter = if (profileId?.startsWith("pairfree-") == true) ColorFilter.tint(colors.onSurface) else null,
-                alignment = Alignment.Center
-            )
-            if (part.charging) {
-                // Keep the charging bolt readable and clear of the ring's progress stroke.
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .offset(x = (-2).dp, y = (-2).dp)
-                        .size(20.dp)
-                        .background(colors.surfaceContainerLow, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_charging),
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-            }
+                modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit,
+                colorFilter = if (profileId?.startsWith("pairfree-") == true) ColorFilter.tint(colors.onSurface) else null)
         }
         Text(
             text = stringResource(part.shortLabel()),
@@ -153,11 +99,16 @@ private fun BatterySlot(
             textAlign = TextAlign.Center
         )
         Text(
-            text = part.level?.let { "$it%" } ?: "—",
-            style = MaterialTheme.typography.titleLarge,
+            text = part.level?.let { "$it%" + if (part.charging) " ⚡" else "" } ?: "—",
+            style = MaterialTheme.typography.titleMedium,
             color = if (part.missing) colors.onSurfaceVariant else colors.onSurface,
             textAlign = TextAlign.Center
         )
+        Canvas(Modifier.fillMaxWidth(0.74f).size(height = 4.dp, width = 48.dp)) {
+            val middle = size.height / 2
+            drawLine(track, androidx.compose.ui.geometry.Offset(0f, middle), androidx.compose.ui.geometry.Offset(size.width, middle), strokeWidth = size.height, cap = StrokeCap.Round)
+            if (!part.missing) drawLine(accent, androidx.compose.ui.geometry.Offset(0f, middle), androidx.compose.ui.geometry.Offset(size.width * progress.value, middle), strokeWidth = size.height, cap = StrokeCap.Round)
+        }
     }
 }
 
