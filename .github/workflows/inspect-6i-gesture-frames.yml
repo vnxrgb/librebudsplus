@@ -1,0 +1,37 @@
+name: Verify original FreeBuds 6i gesture image frames
+on:
+  push:
+    branches: [research/freebuds-6i-official-animation]
+    paths: [.github/workflows/inspect-6i-gesture-frames.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect original PNG chunks and image dimensions
+        run: |
+          python3 - <<'PY'
+          import urllib.request, zipfile, io, struct, json, hashlib
+          base='https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000153/'
+          for color in ('01','02','07'):
+              with urllib.request.urlopen(base+'000153_'+color+'.zip',timeout=40) as response:
+                  data=response.read(32*1024*1024+1)
+              assert len(data)<=32*1024*1024
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  for n in z.namelist():
+                      if n.rsplit('/',1)[-1] not in ('gesture_double_click.png','gesture_triple_click.png','gesture_hold.png','gesture_swipe.png'): continue
+                      b=z.read(n)
+                      assert b[:8]==b'\x89PNG\r\n\x1a\n'
+                      w,h=struct.unpack_from('>II',b,16)
+                      pos=8; chunks=[]; frames=1
+                      while pos+12<=len(b):
+                          length,typ=struct.unpack_from('>I4s',b,pos)
+                          if pos+12+length>len(b): raise ValueError('invalid PNG chunk')
+                          chunks.append(typ.decode('ascii'))
+                          if typ==b'acTL': frames=struct.unpack_from('>I',b,pos+8)[0]
+                          pos+=12+length
+                          if typ==b'IEND': break
+                      print(json.dumps(dict(color=color,file=n,width=w,height=h,frames=frames,apng='acTL' in chunks,chunk_types=sorted(set(chunks)),sha256=hashlib.sha256(b).hexdigest())),flush=True)
+          PY
