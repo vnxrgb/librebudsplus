@@ -1,0 +1,62 @@
+name: Inspect official FreeBuds 6i media
+on:
+  push:
+    branches: [research/freebuds-6i-official-animation]
+    paths: ['.github/workflows/inspect-freebuds-6i.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve public model config and inspect media archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/6i-media
+          python3 - <<'PY'
+          import json, urllib.request, urllib.parse, pathlib, zipfile, io, re, hashlib
+          root = 'https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000153/'
+          output = pathlib.Path('/tmp/6i-media')
+          def get(name, limit):
+              with urllib.request.urlopen(root + urllib.parse.quote(name), timeout=40) as r:
+                  data = r.read(limit + 1)
+              if len(data) > limit:
+                  raise ValueError('download exceeds limit')
+              return data
+          config = json.loads(get('000153.json', 2_000_000).decode('utf-8-sig'))
+          print('Config:', json.dumps(config, ensure_ascii=True))
+          (output/'config.json').write_text(json.dumps(config, indent=2))
+          count = 0
+          for key, value in (config.get('resourceMap') or {}).items():
+              if not isinstance(value, dict) or re.search('watch|tv|preset', key, re.I):
+                  continue
+              name = value.get('resourceRemark') or ('000153_' + key + '.zip')
+              if not re.fullmatch(r'[a-zA-Z0-9_.-]+\.zip', name):
+                  continue
+              try:
+                  data = get(name, 60_000_000)
+                  with zipfile.ZipFile(io.BytesIO(data)) as z:
+                      print('PACK', key, name, 'size', len(data), 'SHA256', hashlib.sha256(data).hexdigest())
+                      for info in z.infolist():
+                          bn = pathlib.PurePosixPath(info.filename).name
+                          if re.search(r'\.mp4$|\.webm$|\.glb$|\.gltf$|\.mov$|\.webp$|iv_device_logo\.png$', bn, re.I):
+                              print('MEDIA', info.filename, info.file_size)
+                              if re.fullmatch(r'[a-zA-Z0-9_.-]+', bn) and info.file_size <= 30_000_000:
+                                  safe = re.sub(r'[^a-zA-Z0-9_-]', '_', key)
+                                  dest = output / safe / bn
+                                  dest.parent.mkdir(exist_ok=True)
+                                  dest.write_bytes(z.read(info))
+                                  count += 1
+              except Exception as e:
+                  print('Pack error', key, str(e))
+          print('Media files found:', count)
+          if not count: raise SystemExit('No media files recovered')
+          PY
+      - name: Upload media for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebuds-6i-original-media
+          path: /tmp/6i-media
+          retention-days: 3
