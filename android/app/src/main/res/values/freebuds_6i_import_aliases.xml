@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Temporary compile-only fallback removed by the authorized artwork import. -->
-<resources>
-    <item type="drawable" name="battery_bud_left_freebuds_6i">@drawable/battery_bud_left_freebuds_pro_5</item>
-    <item type="drawable" name="battery_bud_right_freebuds_6i">@drawable/battery_bud_right_freebuds_pro_5</item>
-    <item type="drawable" name="thumb_buds_freebuds_6i">@drawable/thumb_buds_freebuds_pro_5</item>
-    <item type="drawable" name="battery_case_freebuds_6i">@drawable/battery_case_freebuds_pro_5</item>
-    <item type="drawable" name="hero_freebuds_6i">@drawable/thumb_buds_freebuds_pro_5</item>
-</resources>
