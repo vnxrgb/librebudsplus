@@ -2,7 +2,7 @@
 package io.github.librebuds.ui.screens
 
 import io.github.librebuds.ui.components.OfficialArtwork
-import io.github.librebuds.ui.components.OfficialAudioSamples
+import io.github.librebuds.ui.components.OfficialGestureAnimation
 import io.github.librebuds.media.HuaweiMedia
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -73,6 +73,7 @@ internal class PickerRequest(
     val picker: Picker,
     val onSelect: (Int) -> Unit,
     val live: (SettingsModel) -> Picker? = { picker },
+    val gesture: Gesture? = null,
 )
 
 /**
@@ -207,7 +208,7 @@ fun DeviceSettingsSections(
                 val picker = if (selectedSide == 0) control.left else control.right
                 picker?.let {
                     PickerRow(stringResource(control.gesture.nameRes()), it, open,
-                        live = { m -> m.gesture(control.subKey)?.let { c -> if (selectedSide == 0) c.left else c.right } }) { value ->
+                        live = { m -> m.gesture(control.subKey)?.let { c -> if (selectedSide == 0) c.left else c.right } }, gesture = control.gesture) { value ->
                         onChange(SettingChange.GestureChange(control.gesture, left = value.takeIf { selectedSide == 0 }, right = value.takeIf { selectedSide == 1 }, inCall = null))
                     }
                 }
@@ -219,23 +220,7 @@ fun DeviceSettingsSections(
                 if (control.right == null) GestureRows(control, onChange, open)
                 else control.inCall?.let { picker ->
                     PickerRow(stringResource(R.string.gesture_side, stringResource(control.gesture.nameRes()), stringResource(R.string.in_call)), picker, open,
-                        live = { m -> m.gesture(control.subKey)?.inCall }) { onChange(SettingChange.GestureChange(control.gesture, left = null, right = null, inCall = it)) }
-                }
-            }
-        }
-    }
-    if (model.gestures.isNotEmpty() && profileId in HuaweiMedia.models) {
-        var guide by remember { mutableStateOf<Gesture?>(null) }
-        OutlinedButton(onClick = { guide = model.gestures.first().gesture }) { Text(stringResource(R.string.huawei_gesture_guide)) }
-        if (guide != null) {
-            StyledBottomSheet(visible = true,onDismiss = { guide = null },backdrop = rememberLayerBackdrop()) { _, _ ->
-                Column(Modifier.padding(16.dp).windowInsetsPadding(WindowInsets.navigationBars),verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        model.gestures.map { it.gesture }.distinct().forEach { g -> FilterChip(selected = guide == g,onClick = { guide = g },label = { Text(stringResource(g.nameRes())) }) }
-                    }
-                    val asset = when(guide) { Gesture.DOUBLE_TAP -> "double.png"; Gesture.TRIPLE_TAP -> "triple.png"; Gesture.LONG_PRESS,Gesture.NOISE_CYCLE -> "hold.png"; Gesture.SWIPE -> "swipe.png"; else -> "left.png" }
-                    OfficialArtwork(profileId,address,asset,ProductArt.hero(productShape,profileId),Modifier.fillMaxWidth().height(180.dp))
-                    OfficialAudioSamples(profileId,address)
+                        live = { m -> m.gesture(control.subKey)?.inCall }, gesture = control.gesture) { onChange(SettingChange.GestureChange(control.gesture, left = null, right = null, inCall = it)) }
                 }
             }
         }
@@ -275,8 +260,8 @@ fun DeviceSettingsSections(
     }
 
     // Rebuilt from the live model on every recomposition, like [CancellationLevelList]'s sheet.
-    val shown = request?.let { open -> open.live(model)?.let { PickerRequest(open.title, it, open.onSelect) } }
-    PickerSheet(shown) { request = null }
+    val shown = request?.let { open -> open.live(model)?.let { PickerRequest(open.title, it, open.onSelect, gesture = open.gesture) } }
+    PickerSheet(shown, profileId, address) { request = null }
 }
 
 /**
@@ -306,15 +291,15 @@ private fun StyledListScope.GestureRows(
     val sided = control.right != null
     control.left?.let { picker ->
         val title = if (sided) stringResource(R.string.gesture_side, name, stringResource(R.string.left)) else name
-        PickerRow(title, picker, open, live = { m -> m.gesture(control.subKey)?.left }) { onChange(SettingChange.GestureChange(g, left = it, right = null, inCall = null)) }
+        PickerRow(title, picker, open, live = { m -> m.gesture(control.subKey)?.left }, gesture = g) { onChange(SettingChange.GestureChange(g, left = it, right = null, inCall = null)) }
     }
     control.right?.let { picker ->
         val title = stringResource(R.string.gesture_side, name, stringResource(R.string.right))
-        PickerRow(title, picker, open, live = { m -> m.gesture(control.subKey)?.right }) { onChange(SettingChange.GestureChange(g, left = null, right = it, inCall = null)) }
+        PickerRow(title, picker, open, live = { m -> m.gesture(control.subKey)?.right }, gesture = g) { onChange(SettingChange.GestureChange(g, left = null, right = it, inCall = null)) }
     }
     control.inCall?.let { picker ->
         val title = stringResource(R.string.gesture_side, name, stringResource(R.string.in_call))
-        PickerRow(title, picker, open, live = { m -> m.gesture(control.subKey)?.inCall }) { onChange(SettingChange.GestureChange(g, left = null, right = null, inCall = it)) }
+        PickerRow(title, picker, open, live = { m -> m.gesture(control.subKey)?.inCall }, gesture = g) { onChange(SettingChange.GestureChange(g, left = null, right = null, inCall = it)) }
     }
 }
 
@@ -325,18 +310,19 @@ internal fun StyledListScope.PickerRow(
     open: (PickerRequest) -> Unit,
     live: (SettingsModel) -> Picker? = { picker },
     describe: (String?) -> String? = { it },
+    gesture: Gesture? = null,
     onSelect: (Int) -> Unit,
 ) {
     StyledListItem(
         name = title,
         description = describe(picker.current?.let { optionLabel(picker, it) }),
-        onClick = { open(PickerRequest(title, picker, onSelect, live)) }
+        onClick = { open(PickerRequest(title, picker, onSelect, live, gesture)) }
     )
 }
 
 /** Bottom sheet listing a picker's options with the current one checked. */
 @Composable
-private fun PickerSheet(request: PickerRequest?, onDismiss: () -> Unit) {
+private fun PickerSheet(request: PickerRequest?, profileId: String? = null, address: String? = null, onDismiss: () -> Unit) {
     StyledBottomSheet(visible = request != null, onDismiss = onDismiss, backdrop = rememberLayerBackdrop()) { _, _ ->
         val current = request ?: return@StyledBottomSheet
         Column(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 16.dp)) {
@@ -345,6 +331,16 @@ private fun PickerSheet(request: PickerRequest?, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)
             )
+            val animation = when (current.gesture) {
+                Gesture.DOUBLE_TAP -> "double"
+                Gesture.TRIPLE_TAP -> "triple"
+                Gesture.LONG_PRESS, Gesture.NOISE_CYCLE -> "hold"
+                Gesture.SWIPE -> "swipe"
+                null -> null
+            }
+            if (animation != null && profileId == "freebuds-6i") {
+                OfficialGestureAnimation(profileId, address, animation, Modifier.fillMaxWidth().height(180.dp))
+            }
             StyledList {
                 current.picker.options.forEach { option ->
                     StyledListItem(
