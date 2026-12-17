@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.shape.CircleShape
@@ -78,33 +81,28 @@ private fun BatterySlot(
     )
     val colors = MaterialTheme.colorScheme
     val track = colors.outlineVariant.copy(alpha = 0.48f)
-    val accent = if (part.level != null && part.level <= 20) colors.error else colors.primary
+    val accent = if (part.level != null && part.level <= 20) colors.error else androidx.compose.ui.graphics.Color(0xFF44B87D)
 
     Column(
         modifier = modifier.padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        if (!ProductArt.useTextOnlyBatteryArt(profileId)) {
-            Image(painterResource(ProductArt.part(part.part, art, profileId)),
-                contentDescription = stringResource(part.imageLabel()),
-                alpha = if (part.missing) 0.35f else 1f,
-                modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit,
-                colorFilter = if (profileId?.startsWith("pairfree-") == true) ColorFilter.tint(colors.onSurface) else null)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (!ProductArt.useTextOnlyBatteryArt(profileId)) {
+                Image(painterResource(ProductArt.part(part.part, art, profileId)),
+                    contentDescription = stringResource(part.imageLabel()),
+                    alpha = if (part.missing) 0.35f else 1f,
+                    modifier = Modifier.size(29.dp), contentScale = ContentScale.Fit,
+                    colorFilter = if (profileId?.startsWith("pairfree-") == true) ColorFilter.tint(colors.onSurface) else null)
+            }
+            Column {
+                Text(stringResource(part.shortLabel()), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(part.level?.let { "$it%" + if (part.charging) " ⚡" else "" } ?: "—",
+                    style = MaterialTheme.typography.titleSmall, color = if (part.missing) colors.onSurfaceVariant else colors.onSurface)
+            }
         }
-        Text(
-            text = stringResource(part.shortLabel()),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = part.level?.let { "$it%" + if (part.charging) " ⚡" else "" } ?: "—",
-            style = MaterialTheme.typography.titleMedium,
-            color = if (part.missing) colors.onSurfaceVariant else colors.onSurface,
-            textAlign = TextAlign.Center
-        )
-        Canvas(Modifier.fillMaxWidth(0.74f).size(height = 4.dp, width = 48.dp)) {
+        Canvas(Modifier.fillMaxWidth(0.88f).height(4.dp)) {
             val middle = size.height / 2
             drawLine(track, androidx.compose.ui.geometry.Offset(0f, middle), androidx.compose.ui.geometry.Offset(size.width, middle), strokeWidth = size.height, cap = StrokeCap.Round)
             if (!part.missing) drawLine(accent, androidx.compose.ui.geometry.Offset(0f, middle), androidx.compose.ui.geometry.Offset(size.width * progress.value, middle), strokeWidth = size.height, cap = StrokeCap.Round)

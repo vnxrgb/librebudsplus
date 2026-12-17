@@ -15,6 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.height
@@ -185,6 +190,28 @@ internal fun StyledListScope.WearExtraRows(model: SettingsModel, open: (PickerRe
     }
 }
 
+/** The actual custom values are editable; firmware preset curves are deliberately not invented. */
+@Composable
+internal fun CustomEqualizerCard(custom: CustomEqualizerModel, activeId: Int?, onChange: (SettingChange) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val title = stringResource(R.string.custom_presets)
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(R.drawable.elite_audio), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.elite_custom_eq_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.elite_edit_eq))
+            }
+        }
+    }
+    CustomEqualizerSheet(open, title, custom, onChange, initialPreset = custom.presets.firstOrNull { it.id == activeId } ?: custom.freeSlot?.let { CustomPreset(it, List(Equalizer.BANDS) { 0 }, "") }) { open = false }
+}
+
 /** The custom presets row and its sheet: the saved presets, a new one, and the ten-band editor. */
 @Composable
 internal fun StyledListScope.CustomEqualizerRow(custom: CustomEqualizerModel, onChange: (SettingChange) -> Unit) {
@@ -200,9 +227,9 @@ internal fun StyledListScope.CustomEqualizerRow(custom: CustomEqualizerModel, on
 }
 
 @Composable
-private fun CustomEqualizerSheet(visible: Boolean, title: String, custom: CustomEqualizerModel, onChange: (SettingChange) -> Unit, onDismiss: () -> Unit) {
+private fun CustomEqualizerSheet(visible: Boolean, title: String, custom: CustomEqualizerModel, onChange: (SettingChange) -> Unit, initialPreset: CustomPreset? = null, onDismiss: () -> Unit) {
     // The preset being edited (null: the list of presets).
-    var editing by remember(visible) { mutableStateOf<CustomPreset?>(null) }
+    var editing by remember(visible) { mutableStateOf<CustomPreset?>(if (visible) initialPreset else null) }
     StyledBottomSheet(visible = visible, onDismiss = onDismiss, backdrop = rememberLayerBackdrop()) { _, _ ->
         Column(
             modifier = Modifier
@@ -226,6 +253,7 @@ private fun CustomEqualizerSheet(visible: Boolean, title: String, custom: Custom
                 }
                 if (custom.freeSlot == null) Hint(stringResource(R.string.custom_preset_full))
             } else {
+                TextButton(onClick = { editing = null }) { Text(stringResource(R.string.custom_presets)) }
                 CustomEqualizerEditor(preset, existing = custom.presets.any { it.id == preset.id }, onChange = onChange, onDone = onDismiss)
             }
         }

@@ -73,6 +73,7 @@ internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: L
     var saved by remember(profileId) { mutableStateOf(Slot.entries.associateWith { SoundPreset.decode(prefs.getString(key(it), null)) }) }
     var edit by remember(profileId) { mutableStateOf<Slot?>(null) }
     var running by remember(profileId) { mutableStateOf(false) }
+    var lastApplied by remember(profileId) { mutableStateOf<Slot?>(null) }
     var message by remember(profileId) { mutableStateOf<Int?>(null) }
     fun apply(slot: Slot) {
         if (running) return
@@ -109,31 +110,37 @@ internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: L
                     if (current().settings.equalizer?.active != preset.eq)
                         failed = repository.apply(SettingChange.EqualizerPreset(preset.eq)).isFailure || failed
                 }
+                if (valid() && !failed && attempted) lastApplied = slot
                 message = if (!valid() || failed || !attempted) R.string.everyday_profile_failed else R.string.everyday_profile_applied
             } finally { running = false }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val candidates = Slot.entries.filter { slot ->
+        val p = saved[slot] ?: slot.defaults
+        val requiredLevel = p.level ?: if (slot == Slot.TRAVEL && saved[slot] == null) cancellationLevelPicker(app.profile(profileId), null)?.options?.lastOrNull { it.key == "ultra" }?.code else null
+        (p.mode == null || p.mode == NoiseControlMode.of(state.anc)) &&
+            (p.latency == null || model.lowLatency == null || p.latency == model.lowLatency) &&
+            (p.eq == null || p.eq == model.equalizer?.current) && (requiredLevel == null || requiredLevel == state.anc?.level)
+    }
+    val selectedSlot = lastApplied?.takeIf { it in candidates } ?: candidates.singleOrNull()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.everyday_sound_profiles), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = { edit = lastApplied ?: Slot.MUSIC }) { Text(stringResource(R.string.elite_edit_profiles)) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Slot.entries.forEach { slot ->
-                val preset = saved[slot] ?: slot.defaults
-                val matches = (preset.mode == null || preset.mode == NoiseControlMode.of(state.anc)) &&
-                    (preset.latency == null || model.lowLatency == null || preset.latency == model.lowLatency) &&
-                    (preset.eq == null || preset.eq == model.equalizer?.current) &&
-                    (preset.level == null || preset.level == state.anc?.level)
+                val matches = selectedSlot == slot
                 val icon = when(slot) {
                     Slot.MUSIC -> R.drawable.elite_music
                     Slot.GAMING -> R.drawable.elite_gaming
                     Slot.TRAVEL -> R.drawable.elite_travel
                     Slot.WORK -> R.drawable.elite_work
                 }
-                Surface(shape = RoundedCornerShape(18.dp),
+                Surface(shape = RoundedCornerShape(16.dp),
                     color = if (matches) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.weight(1f).combinedClickable(enabled = !running, onClick = { apply(slot) }, onLongClick = { edit = slot })) {
-                    Column(Modifier.heightIn(min = 78.dp).padding(vertical = 12.dp, horizontal = 2.dp),
+                    Column(Modifier.heightIn(min = 68.dp).padding(vertical = 9.dp, horizontal = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(painterResource(icon), null, tint = if (matches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
                         Text(stringResource(slot.label), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
@@ -141,7 +148,6 @@ internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: L
                 }
             }
         }
-        Text(stringResource(R.string.elite_hold_profile), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (running) Text(stringResource(R.string.everyday_applying), style = MaterialTheme.typography.bodySmall)
         message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
     }

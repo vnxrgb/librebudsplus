@@ -3,7 +3,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="4dp">
+    android:paddingStart="2dp"
+    android:paddingEnd="2dp"
+    android:paddingBottom="3dp">
     <TextView
         android:id="@+id/quick_notification_title"
         android:layout_width="match_parent"
@@ -18,5 +20,5 @@
         android:textAppearance="@android:style/TextAppearance.Material.Notification"
         android:maxLines="2"
         android:ellipsize="end" />
-    <include layout="@layout/quick_noise_controls" />
+    <include layout="@layout/quick_noise_controls" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" />
 </LinearLayout>

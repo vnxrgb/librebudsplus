@@ -9,6 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import io.github.librebuds.ui.components.EqualizerCurve
+import io.github.librebuds.protocol.command.Equalizer
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
@@ -71,6 +77,7 @@ internal class PickerRequest(
  * (see [io.github.librebuds.ui.model.settingsModel]). A section is marked experimental when any
  * capability it shows has no verified date in the profile.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DeviceSettingsSections(
     ui: SettingsUi,
@@ -91,14 +98,29 @@ fun DeviceSettingsSections(
             NoiseExtrasSection(model, note("anc", "singleBudAnc"), open, onChange)
             AdaptiveAudioSection(model, note("adaptiveVolume", "aiConversation"), onChange)
     model.equalizer?.let { picker ->
-        StyledList(title = stringResource(R.string.section_equalizer), description = note("equalizer")) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                picker.options.forEach { option ->
-                    FilterChip(selected = picker.current == option.code, onClick = { onChange(SettingChange.EqualizerPreset(option.code)) }, label = { Text(optionLabel(picker, option.code)) })
+        val custom = model.customEqualizer
+        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(painterResource(R.drawable.elite_audio), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.section_equalizer), style = MaterialTheme.typography.titleMedium)
+                        Text(picker.current?.let { optionLabel(picker, it) } ?: stringResource(R.string.not_reported), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
+                val active = custom?.presets?.firstOrNull { it.id == picker.current }
+                if (active != null) {
+                    EqualizerCurve(active.gains, Equalizer.MIN_GAIN, Equalizer.MAX_GAIN)
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    picker.options.forEach { option ->
+                        FilterChip(selected = picker.current == option.code,
+                            onClick = { onChange(SettingChange.EqualizerPreset(option.code)) },
+                            label = { Text(optionLabel(picker, option.code)) })
+                    }
+                }
+                custom?.let { CustomEqualizerCard(it, picker.current, onChange) }
             }
-            PickerRow(stringResource(R.string.equalizer_preset), picker, open, live = { it.equalizer }) { onChange(SettingChange.EqualizerPreset(it)) }
-            model.customEqualizer?.let { custom -> CustomEqualizerRow(custom, onChange) }
         }
     }
     if (model.hasSound) {
@@ -167,8 +189,8 @@ fun DeviceSettingsSections(
             listOf(R.string.left, R.string.right).forEachIndexed { index, label ->
                 Surface(shape = RoundedCornerShape(20.dp), color = if (side == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.weight(1f).clickable { side = index }) {
-                    Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (!ProductArt.useTextOnlyBatteryArt(profileId)) Image(painterResource(ProductArt.bud(index == 0, productShape, profileId)), null, Modifier.size(64.dp))
+                    Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (!ProductArt.useTextOnlyBatteryArt(profileId)) Image(painterResource(ProductArt.bud(index == 0, productShape, profileId)), null, Modifier.size(78.dp))
                         Text(stringResource(label), color = if (side == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                     }
                 }
@@ -320,7 +342,7 @@ private fun PickerSheet(request: PickerRequest?, onDismiss: () -> Unit) {
 internal fun optionLabel(picker: Picker, code: Int): String =
     picker.labelOf(code)
         ?: optionLabelRes(picker.group, picker.keyOf(code))?.let { stringResource(it) }
-        ?: stringResource(if (picker.group == OptionGroup.CANCELLATION_LEVEL) R.string.level_code else R.string.option_code, code)
+        ?: stringResource(if (picker.group == OptionGroup.CANCELLATION_LEVEL) R.string.level_code else if (picker.group == OptionGroup.EQUALIZER) R.string.elite_unknown_preset else R.string.option_code, code)
 
 private fun SettingsModel.gesture(subKey: String): GestureControl? = gestures.firstOrNull { it.subKey == subKey }
 

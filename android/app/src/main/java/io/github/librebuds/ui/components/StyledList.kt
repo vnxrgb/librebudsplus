@@ -65,8 +65,8 @@ fun StyledList(
             ) {
                 Text(
                     text = it,
-                    color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-                    style = if (m3eEnabled) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelSmallEmphasized
+                    color = if (m3eEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.sectionHeader,
+                    style = if (m3eEnabled) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelSmallEmphasized
                 )
             }
         }

@@ -65,6 +65,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.BorderStroke
 import io.github.librebuds.ui.components.StyledButton
 import io.github.librebuds.ui.components.StyledIconButton
 import io.github.librebuds.ui.components.StyledScaffold
@@ -145,10 +151,11 @@ fun DeviceScreen(
             )
         }
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(
             modifier = Modifier
                 .weight(1f)
+                .widthIn(max = 600.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(screenContentPadding()),
@@ -175,19 +182,32 @@ fun DeviceScreen(
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when (page) {
                 0 -> {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (!ProductArt.useTextOnlyBatteryArt(pair.profileId)) {
-                            Box(Modifier.fillMaxWidth().height(136.dp)
-                                .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), Color.Transparent))),
-                                contentAlignment = Alignment.Center) {
-                                Image(painterResource(ProductArt.hero(pair.art, pair.profileId)), null, Modifier.size(128.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(
+                                    if (ui.state.isConnected) Color(0xFF48BD80) else MaterialTheme.colorScheme.onSurfaceVariant))
+                                Text(stringResource(if (ui.state.isConnected) R.string.buds_connected else R.string.not_connected),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            if (!ProductArt.useTextOnlyBatteryArt(pair.profileId)) {
+                                Box(Modifier.fillMaxWidth().height(122.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), Color.Transparent))),
+                                    contentAlignment = Alignment.Center) {
+                                    Image(painterResource(ProductArt.hero(pair.art, pair.profileId)), null, Modifier.size(150.dp))
+                                }
+                            }
+                            if (batteries.isNotEmpty()) BatteryView(batteries, pair.art, pair.profileId)
                         }
-                        Text(stringResource(if (ui.state.isConnected) R.string.buds_connected else R.string.not_connected),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (ui.state.isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (batteries.isNotEmpty()) BatteryView(batteries, pair.art, pair.profileId)
                     }
                     if (ui.state.isConnected && "anc" in ui.state.capabilities) {
                         Surface(
@@ -195,7 +215,7 @@ fun DeviceScreen(
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(Modifier.padding(14.dp)) {
+                            Column(Modifier.padding(12.dp)) {
                                 NoiseControlSettings(
                                     selected = ui.selectedNoiseMode,
                                     modes = offeredModes(ui.listedModes, showOffMode),

@@ -94,7 +94,7 @@ fun EqualizerCurve(gains: List<Int>, minGain: Int, maxGain: Int, onEdit: ((Int, 
             }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("60 Hz", "500 Hz", "4 kHz", "16 kHz").forEach {
+            listOf("60", "250", "1k", "4k", "16k").forEach {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
         }

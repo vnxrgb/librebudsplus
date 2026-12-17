@@ -13,14 +13,14 @@
         android:layout_weight="1"
         android:layout_marginStart="2dp"
         android:layout_marginEnd="2dp"
-        android:minHeight="52dp"
+        android:minHeight="46dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="4dp">
+        android:padding="5dp">
         <ImageView
             android:id="@+id/quick_mode_off_icon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_mode_off" />
         <TextView
@@ -39,14 +39,14 @@
         android:layout_weight="1"
         android:layout_marginStart="2dp"
         android:layout_marginEnd="2dp"
-        android:minHeight="52dp"
+        android:minHeight="46dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="4dp">
+        android:padding="5dp">
         <ImageView
             android:id="@+id/quick_mode_cancellation_icon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_mode_cancellation" />
         <TextView
@@ -65,14 +65,14 @@
         android:layout_weight="1"
         android:layout_marginStart="2dp"
         android:layout_marginEnd="2dp"
-        android:minHeight="52dp"
+        android:minHeight="46dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="4dp">
+        android:padding="5dp">
         <ImageView
             android:id="@+id/quick_mode_awareness_icon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_mode_awareness" />
         <TextView

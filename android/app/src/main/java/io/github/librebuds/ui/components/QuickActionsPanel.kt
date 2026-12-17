@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
@@ -38,6 +41,7 @@ private data class Shortcut(
     val detail: String,
     val active: Boolean,
     val icon: Int,
+    val toggle: Boolean = false,
     val onClick: () -> Unit
 )
 
@@ -56,6 +60,7 @@ fun QuickActionsPanel(
                 detail = stringResource(if (enabled) R.string.on else R.string.off),
                 active = enabled,
                 icon = R.drawable.elite_wear,
+                toggle = true,
                 onClick = { onChange(SettingChange.Wear(!enabled)) }
             ))
         }
@@ -65,6 +70,7 @@ fun QuickActionsPanel(
                 detail = stringResource(if (enabled) R.string.on else R.string.off),
                 active = enabled,
                 icon = R.drawable.elite_latency,
+                toggle = true,
                 onClick = { onChange(SettingChange.LowLatencyChange(!enabled)) }
             ))
         }
@@ -103,32 +109,25 @@ fun QuickActionsPanel(
             ) {
                 rowEntries.forEach { item ->
                     Surface(
-                        modifier = Modifier.weight(1f).height(76.dp).clickable(onClick = item.onClick),
+                        modifier = Modifier.weight(1f).heightIn(min = 68.dp).clickable(onClick = item.onClick),
                         shape = RoundedCornerShape(18.dp),
                         color = if (item.active) colors.primaryContainer else colors.surfaceContainerLow,
                         contentColor = if (item.active) colors.onPrimaryContainer else colors.onSurface
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 13.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(painterResource(item.icon), null, modifier = Modifier.size(18.dp), tint = if (item.active) colors.primary else colors.onSurfaceVariant)
-                            Text(
-                                text = item.name,
-                                style = MaterialTheme.typography.labelMediumEmphasized,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Icon(painterResource(item.icon), null, modifier = Modifier.size(22.dp), tint = if (item.active) colors.primary else colors.onSurfaceVariant)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(item.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(item.detail, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Text(
-                                text = item.detail,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (item.active) colors.onPrimaryContainer.copy(alpha = 0.8f)
-                                    else colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            if (item.toggle) {
+                                Switch(checked = item.active, onCheckedChange = null,
+                                    modifier = Modifier.size(width = 34.dp, height = 28.dp),
+                                    colors = SwitchDefaults.colors(checkedTrackColor = colors.primary, checkedThumbColor = colors.onPrimary))
+                            } else {
+                                Text("›", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                            }
                         }
                     }
                 }

@@ -188,7 +188,7 @@ class PopupWindow(
             override fun onPreDraw(): Boolean {
                 mView.viewTreeObserver.removeOnPreDrawListener(this)
                 if (isClosing) return true
-                val from = (mView.height * 0.32f).coerceAtLeast(24f)
+                val from = (mView.height * 0.22f).coerceAtLeast(24f)
                 mView.translationY = from
                 ObjectAnimator.ofPropertyValuesHolder(mView, PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, from, 0f), PropertyValuesHolder.ofFloat(View.ALPHA, 0f, 1f), PropertyValuesHolder.ofFloat(View.SCALE_X, 0.98f, 1f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.98f, 1f)).apply {
                     duration = SLIDE_IN_MILLIS
@@ -474,6 +474,6 @@ class PopupWindow(
 
     private companion object {
         /** LibrePods' popup slides in and out in 500 ms. */
-        const val SLIDE_IN_MILLIS = 280L
+        const val SLIDE_IN_MILLIS = 260L
     }
 }

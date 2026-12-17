@@ -50,7 +50,7 @@ fun NoiseControlSettings(
     val options = modes.map { mode ->
         when (mode) {
             NoiseControlMode.OFF -> ModeOption(mode, R.string.off, R.drawable.ic_mode_off)
-            NoiseControlMode.NOISE_CANCELLATION -> ModeOption(mode, R.string.noise_cancellation, R.drawable.ic_mode_cancellation)
+            NoiseControlMode.NOISE_CANCELLATION -> ModeOption(mode, R.string.quick_anc, R.drawable.ic_mode_cancellation)
             NoiseControlMode.AWARENESS -> ModeOption(mode, R.string.awareness, R.drawable.ic_mode_awareness)
         }
     }
@@ -77,15 +77,15 @@ fun NoiseControlSettings(
             options.forEach { option ->
                 val active = selected == option.mode
                 val fill = animateColorAsState(
-                    targetValue = if (active) colors.primary else colors.surfaceContainerHigh,
+                    targetValue = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
                     animationSpec = tween(220),
                     label = "ANC selection"
                 )
-                val ink = if (active) colors.onPrimary else colors.onSurfaceVariant
+                val ink = if (active) colors.primary else colors.onSurfaceVariant
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(72.dp)
+                        .height(60.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(fill.value)
                         .selectable(
@@ -96,23 +96,23 @@ fun NoiseControlSettings(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                     ) {
                         Box(
-                            modifier = Modifier.height(28.dp),
+                            modifier = Modifier.height(22.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = ImageVector.vectorResource(option.icon),
                                 contentDescription = null,
                                 tint = ink,
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                         Box(
-                            modifier = Modifier.height(27.dp).fillMaxWidth(),
+                            modifier = Modifier.height(20.dp).fillMaxWidth(),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(

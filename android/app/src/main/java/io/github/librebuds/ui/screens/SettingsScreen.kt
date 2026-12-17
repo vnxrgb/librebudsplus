@@ -11,6 +11,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -99,14 +105,31 @@ fun SettingsScreen(
                 .padding(screenContentPadding())
         ) {
             if (category == 0) {
-                StyledList {
-                    listOf(R.string.elite_appearance, R.string.everyday_popup_settings, R.string.everyday_battery_alerts, R.string.elite_app_controls, R.string.redesign_support).forEachIndexed { index, label ->
-                        StyledListItem(name = stringResource(label), onClick = { category = index + 1 })
+                val labels = listOf(R.string.elite_appearance, R.string.everyday_popup_settings, R.string.everyday_battery_alerts, R.string.elite_app_controls, R.string.redesign_support)
+                val descriptions = listOf(R.string.elite_appearance_summary, R.string.elite_popup_summary, R.string.elite_alert_summary, R.string.elite_controls_summary, R.string.elite_support_summary)
+                val icons = listOf(R.drawable.elite_palette, R.drawable.elite_popup, R.drawable.elite_battery, R.drawable.elite_controls, R.drawable.elite_help)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    labels.forEachIndexed { index, label ->
+                        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth().clickable { category = index + 1 }) {
+                            Row(Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                                    Icon(painterResource(icons[index]), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(10.dp).size(22.dp))
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
+                                    Text(stringResource(descriptions[index]), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
+                    Text("LibreBuds+  •  " + BuildConfig.VERSION_NAME, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
                 }
             }
             if (category == 1) {
-            StyledList(title = stringResource(R.string.elite_appearance)) {
+            StyledList {
                 StyledToggle(
                     label = stringResource(R.string.amoled_black),
                     description = stringResource(R.string.amoled_black_description),
@@ -222,7 +245,7 @@ private fun EverydayPreferences(popupEnabled: Boolean, onPopupEnabledChange: (Bo
     var charged by remember { mutableStateOf(preferences.chargeCompleteAlerts) }
     var imbalance by remember { mutableStateOf(preferences.batteryImbalanceAlerts) }
     var haptics by remember { mutableStateOf(preferences.noiseHaptics) }
-    if (!batteryOnly) StyledList(title = stringResource(R.string.everyday_popup_settings)) {
+    if (!batteryOnly) StyledList {
                 StyledToggle(
                     label = stringResource(R.string.unified_connection_popup),
                     description = stringResource(R.string.unified_connection_popup_description),
@@ -254,7 +277,7 @@ private fun EverydayPreferences(popupEnabled: Boolean, onPopupEnabledChange: (Bo
         StyledToggle(label = stringResource(R.string.everyday_haptics), checked = haptics,
             onCheckedChange = { haptics = it; preferences.noiseHaptics = it })
     }
-    if (batteryOnly) StyledList(title = stringResource(R.string.everyday_battery_alerts)) {
+    if (batteryOnly) StyledList {
         StyledToggle(label = stringResource(R.string.everyday_low_battery), checked = low,
             description = stringResource(R.string.everyday_low_battery_description),
             onCheckedChange = { low = it; preferences.lowBatteryAlerts = it })
