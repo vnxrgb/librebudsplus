@@ -99,7 +99,7 @@ fun DeviceSettingsSections(
             AdaptiveAudioSection(model, note("adaptiveVolume", "aiConversation"), onChange)
     model.equalizer?.let { picker ->
         val custom = model.customEqualizer
-        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(painterResource(R.drawable.elite_audio), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
@@ -115,6 +115,7 @@ fun DeviceSettingsSections(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     picker.options.forEach { option ->
                         FilterChip(selected = picker.current == option.code,
+                            shape = RoundedCornerShape(50),
                             onClick = { onChange(SettingChange.EqualizerPreset(option.code)) },
                             label = { Text(optionLabel(picker, option.code)) })
                     }
@@ -187,7 +188,7 @@ fun DeviceSettingsSections(
         if (model.gestures.any { it.right != null }) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(R.string.left, R.string.right).forEachIndexed { index, label ->
-                Surface(shape = RoundedCornerShape(20.dp), color = if (side == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                Surface(shape = RoundedCornerShape(26.dp), color = if (side == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.weight(1f).clickable { side = index }) {
                     Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (!ProductArt.useTextOnlyBatteryArt(profileId)) Image(painterResource(ProductArt.bud(index == 0, productShape, profileId)), null, Modifier.size(78.dp))

@@ -115,7 +115,7 @@ fun QuickActionsPanel(
                         modifier = Modifier.weight(1f).heightIn(min = 68.dp).then(
                             if (item.toggle) Modifier.toggleable(value = item.active, role = Role.Switch, onValueChange = { item.onClick() })
                             else Modifier.clickable(onClick = item.onClick)),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(26.dp),
                         color = if (item.active) colors.primaryContainer else colors.surfaceContainerLow,
                         contentColor = if (item.active) colors.onPrimaryContainer else colors.onSurface
                     ) {

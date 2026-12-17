@@ -67,7 +67,7 @@ fun NoiseControlSettings(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(50))
                 .background(colors.surfaceContainerHigh)
                 .padding(4.dp)
                 .selectableGroup(),
@@ -86,7 +86,7 @@ fun NoiseControlSettings(
                     modifier = Modifier
                         .weight(1f)
                         .height(60.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(50))
                         .background(fill.value)
                         .selectable(
                             selected = active,

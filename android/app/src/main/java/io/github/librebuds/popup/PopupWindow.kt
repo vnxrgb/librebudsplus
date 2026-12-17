@@ -251,7 +251,7 @@ class PopupWindow(
             val palette = SurfacePalette(context)
             target.background = if (active) GradientDrawable().apply {
                 setColor((palette.accent and 0x00FFFFFF) or 0x30000000)
-                cornerRadius = 18 * context.resources.displayMetrics.density
+                cornerRadius = 28 * context.resources.displayMetrics.density
             } else null
             val color = if (active) palette.accent else palette.text
             target.findViewById<ImageView>(button.icon).setColorFilter(color)
@@ -287,7 +287,7 @@ class PopupWindow(
         val card = mView.findViewById<View>(R.id.popup_card)
         card.background = GradientDrawable().apply {
             setColor(palette.surface)
-            cornerRadius = 28 * context.resources.displayMetrics.density
+            cornerRadius = 32 * context.resources.displayMetrics.density
         }
         mView.findViewById<TextView>(R.id.name).setTextColor(palette.text)
         mView.findViewById<ImageButton>(R.id.close_button).setColorFilter(palette.secondary)

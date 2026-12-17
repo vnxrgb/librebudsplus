@@ -138,7 +138,7 @@ internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: L
                     Slot.TRAVEL -> R.drawable.elite_travel
                     Slot.WORK -> R.drawable.elite_work
                 }
-                Surface(shape = RoundedCornerShape(16.dp),
+                Surface(shape = RoundedCornerShape(24.dp),
                     color = if (matches) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.weight(1f).combinedClickable(enabled = !running, onClick = { apply(slot) }, onLongClick = { edit = slot })) {
                     Column(Modifier.heightIn(min = 68.dp).padding(vertical = 9.dp, horizontal = 2.dp),

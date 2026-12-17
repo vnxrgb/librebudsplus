@@ -185,7 +185,7 @@ fun DeviceScreen(
                 0 -> {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(32.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -201,7 +201,7 @@ fun DeviceScreen(
                             }
                             if (!ProductArt.useTextOnlyBatteryArt(pair.profileId)) {
                                 Box(Modifier.fillMaxWidth().height(122.dp)
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(RoundedCornerShape(26.dp))
                                     .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), Color.Transparent))),
                                     contentAlignment = Alignment.Center) {
                                     Image(painterResource(ProductArt.hero(pair.art, pair.profileId)), null, Modifier.size(150.dp))
@@ -212,7 +212,7 @@ fun DeviceScreen(
                     }
                     if (ui.state.isConnected && "anc" in ui.state.capabilities) {
                         Surface(
-                            shape = RoundedCornerShape(24.dp),
+                            shape = RoundedCornerShape(30.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {

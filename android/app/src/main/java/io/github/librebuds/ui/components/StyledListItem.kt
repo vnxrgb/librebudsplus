@@ -107,9 +107,9 @@ fun StyledListItem(
                 .heightIn(min = 48.dp)
                 .background(
                     if (m3eEnabled) Color.Transparent else MaterialTheme.colorScheme.surface,
-                    RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp)
+                    RoundedCornerShape(if (m3eEnabled) 24.dp else 28.dp)
                 )
-                .clip(RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp))
+                .clip(RoundedCornerShape(if (m3eEnabled) 24.dp else 28.dp))
         ) {
             StyledListItemContent(
                 name = name,
@@ -357,32 +357,32 @@ private fun StyledListItemContent(
 
         DesignSystem.Material -> {
             val defaultShape = when {
-                count == 1 -> RoundedCornerShape(18.dp)
+                count == 1 -> RoundedCornerShape(26.dp)
 
                 index == 0 -> RoundedCornerShape(
-                    topStart = 18.dp,
-                    topEnd = 18.dp,
-                    bottomStart = 8.dp,
+                    topStart = 26.dp,
+                    topEnd = 26.dp,
+                    bottomStart = 12.dp,
                     bottomEnd = 8.dp
                 )
 
                 index == count - 1 -> RoundedCornerShape(
-                    topStart = 8.dp,
-                    topEnd = 8.dp,
-                    bottomStart = 18.dp,
+                    topStart = 12.dp,
+                    topEnd = 12.dp,
+                    bottomStart = 26.dp,
                     bottomEnd = 18.dp
                 )
 
-                else -> RoundedCornerShape(8.dp)
+                else -> RoundedCornerShape(12.dp)
             }
             Column {
                 SegmentedListItem(
                     modifier = modifier.heightIn(min = 52.dp),
                     shapes = ListItemDefaults.shapes().copy(
                         shape = defaultShape,
-                        pressedShape = RoundedCornerShape(18.dp),
-                        selectedShape = RoundedCornerShape(24.dp),
-                        hoveredShape = RoundedCornerShape(24.dp),
+                        pressedShape = RoundedCornerShape(26.dp),
+                        selectedShape = RoundedCornerShape(26.dp),
+                        hoveredShape = RoundedCornerShape(26.dp),
                     ),
                     onClick = onClick ?: {},
                     leadingContent = leadingContent?.let { leading -> { Box(Modifier.alpha(contentAlpha)) { leading() } } },

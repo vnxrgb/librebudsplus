@@ -195,7 +195,7 @@ internal fun StyledListScope.WearExtraRows(model: SettingsModel, open: (PickerRe
 internal fun CustomEqualizerCard(custom: CustomEqualizerModel, activeId: Int?, onChange: (SettingChange) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val title = stringResource(R.string.custom_presets)
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(16.dp)) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.elite_audio), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
@@ -331,7 +331,7 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
     )
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(26.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -356,7 +356,7 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
                             FilledTonalButton(
                                 onClick = { onRing(side, false) },
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(24.dp)
                             ) {
                                 Text(stringResource(R.string.find_stop), maxLines = 1)
                             }
@@ -364,7 +364,7 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
                             OutlinedButton(
                                 onClick = { onRing(side, true) },
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(24.dp)
                             ) {
                                 Text(stringResource(R.string.find_ring), maxLines = 1)
                             }
