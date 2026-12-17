@@ -171,7 +171,7 @@ fun SettingsScreen(
             }
             if (category == 2 || category == 3) EverydayPreferences(popupEnabled, onPopupEnabledChange, overlay, batteryOnly = category == 3)
             if (category == 4) {
-            StyledList(title = stringResource(R.string.elite_app_controls)) {
+            StyledList {
                 StyledToggle(
                     label = stringResource(R.string.show_off_mode),
                     checked = showOffMode,
@@ -214,7 +214,7 @@ fun SettingsScreen(
             }
             if (category == 5) {
             deviceInfo?.let { io.github.librebuds.ui.components.AboutCard(it.getOrNull(0), it.getOrNull(1), it.getOrNull(2)) }
-            StyledList(title = stringResource(R.string.redesign_support)) {
+            StyledList {
                 // Share hands the redacted export to another app; save keeps it as a file the person picks.
                 StyledListItem(
                     name = stringResource(R.string.share_diagnostics),

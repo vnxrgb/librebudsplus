@@ -16,6 +16,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
@@ -237,8 +244,13 @@ private fun CustomEqualizerSheet(visible: Boolean, title: String, custom: Custom
                 .padding(bottom = 16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
             val preset = editing
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(if (preset == null) title else stringResource(R.string.elite_edit_eq_title),
+                    style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                if (preset != null) TextButton(onClick = { editing = null }) { Text(stringResource(R.string.elite_saved_presets)) }
+            }
             if (preset == null) {
                 StyledList {
                     custom.presets.forEach { saved ->
@@ -253,8 +265,9 @@ private fun CustomEqualizerSheet(visible: Boolean, title: String, custom: Custom
                 }
                 if (custom.freeSlot == null) Hint(stringResource(R.string.custom_preset_full))
             } else {
-                TextButton(onClick = { editing = null }) { Text(stringResource(R.string.custom_presets)) }
+                androidx.compose.runtime.key(preset.id) {
                 CustomEqualizerEditor(preset, existing = custom.presets.any { it.id == preset.id }, onChange = onChange, onDone = onDismiss)
+                }
             }
         }
     }
@@ -264,29 +277,63 @@ private val BAND_LABELS = listOf("60", "125", "250", "500", "1k", "2k", "4k", "8
 
 @Composable
 private fun CustomEqualizerEditor(preset: CustomPreset, existing: Boolean, onChange: (SettingChange) -> Unit, onDone: () -> Unit) {
-    val name = rememberTextFieldState(preset.name)
-    val focus = remember { FocusRequester() }
+    var name by remember(preset.id) { mutableStateOf(preset.name) }
     val gains = remember(preset.id) { mutableStateListOf(*preset.gains.toTypedArray()) }
-    fun currentName() = name.text.toString().trim().take(Equalizer.MAX_NAME_LENGTH).ifEmpty { preset.id.toString() }
-    Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StyledInputField(inputState = name, focusRequester = focus, placeholder = stringResource(R.string.custom_preset_name))
-        EqualizerCurve(
-            gains = gains.toList(),
-            minGain = Equalizer.MIN_GAIN,
-            maxGain = Equalizer.MAX_GAIN,
-            onEdit = { band, gain -> gains[band] = gain },
-            onCommit = { onChange(SettingChange.CustomEqualizer(preset.id, gains.toList(), currentName(), EqOperation.PREVIEW)) }
+    var band by remember(preset.id) { mutableStateOf(0) }
+    fun currentName() = name.trim().take(Equalizer.MAX_NAME_LENGTH).ifEmpty { preset.id.toString() }
+    fun preview() = onChange(SettingChange.CustomEqualizer(preset.id, gains.toList(), currentName(), EqOperation.PREVIEW))
+    Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it.take(Equalizer.MAX_NAME_LENGTH) },
+            label = { Text(stringResource(R.string.custom_preset_name)) },
+            singleLine = true,
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth()
         )
-        BAND_LABELS.forEachIndexed { band, label ->
-            CommittingSlider(
-                label = stringResource(R.string.eq_band_hz, label),
-                value = gains[band],
-                range = Equalizer.MIN_GAIN..Equalizer.MAX_GAIN,
-                format = { if (it > 0) "+$it" else it.toString() },
-            ) { value ->
-                gains[band] = value
-                // The vendor app lets the earbuds play each change before it is saved.
-                onChange(SettingChange.CustomEqualizer(preset.id, gains.toList(), currentName(), EqOperation.PREVIEW))
+        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                EqualizerCurve(
+                    gains = gains.toList(),
+                    minGain = Equalizer.MIN_GAIN,
+                    maxGain = Equalizer.MAX_GAIN,
+                    onEdit = { index, gain -> band = index; gains[index] = gain },
+                    onCommit = { preview() }
+                )
+                Text(stringResource(R.string.elite_eq_band_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BAND_LABELS.indices.chunked(5).forEach { indices ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            indices.forEach { i ->
+                                val active = band == i
+                                Surface(shape = RoundedCornerShape(16.dp),
+                                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                                    modifier = Modifier.weight(1f).selectable(selected = active, role = Role.RadioButton, onClick = { band = i })) {
+                                    Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(BAND_LABELS[i], style = MaterialTheme.typography.labelSmall,
+                                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(if (gains[i] > 0) "+${gains[i]}" else gains[i].toString(),
+                                            style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.eq_band_hz, BAND_LABELS[band]), style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f))
+                    Text((if (gains[band] > 0) "+" else "") + gains[band] + " dB",
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                Slider(value = gains[band].toFloat(), onValueChange = { gains[band] = it.roundToInt() },
+                    onValueChangeFinished = { preview() },
+                    valueRange = Equalizer.MIN_GAIN.toFloat()..Equalizer.MAX_GAIN.toFloat(),
+                    steps = (Equalizer.MAX_GAIN - Equalizer.MIN_GAIN - 1).coerceAtLeast(0),
+                    modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { gains.indices.forEach { gains[it] = 0 }; preview() },
+                    modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.elite_eq_reset)) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
