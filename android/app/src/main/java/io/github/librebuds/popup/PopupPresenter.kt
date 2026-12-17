@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import io.github.librebuds.MainActivity
 import io.github.librebuds.LibreBudsApp
 import io.github.librebuds.state.BudsState
+import io.github.librebuds.service.ConnectionNotificationSettings
 import io.github.librebuds.state.LinkState
 import io.github.librebuds.ui.model.toUiBatteries
 import io.github.librebuds.R
@@ -190,8 +191,16 @@ object PopupPresenter {
         // Closed at once in the same main-thread turn the popup was added, so no frame shows both.
         if (popupClosesIsland(ConnectionIslandSlot.isOpen(), action, shown)) ConnectionIslandSlot.close()
         val overlayFailed = !shown && (action == PopupAction.Island || action == PopupAction.Card)
-        val notified = (action == PopupAction.Notification || overlayFailed && notificationsAllowed(context)) && notify(context, model)
-        event(context, "popup for ${model.profileId} ($source): ${deliveryDescription(action, shown, notified)}")
+        val wantsNotification = action == PopupAction.Notification || overlayFailed && notificationsAllowed(context)
+        val connectionPosted = wantsNotification && ConnectionNotificationSettings.isPosted(context)
+        if (shown || connectionPosted) cancelFallbackNotification(context)
+        val notified = shouldPostPopupFallback(source == "preview", wantsNotification, connectionPosted) && notify(context, model)
+        if (connectionPosted) {
+            event(context, "popup fallback suppressed: connection notification already posted ($source)")
+        } else {
+            event(context, "popup for ${model.profileId} ($source): ${deliveryDescription(action, shown, notified)}")
+        }
+        // Preview must report actual overlay success, not a notification or suppressed fallback.
         return shown || notified
     }
 
@@ -206,6 +215,11 @@ object PopupPresenter {
     fun dismiss(context: Context) {
         current?.close()
         current = null
+        cancelFallbackNotification(context)
+    }
+
+    /** Remove the obsolete battery-only notification without closing a visible card. */
+    fun cancelFallbackNotification(context: Context) {
         context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
     }
 
@@ -283,3 +297,7 @@ object PopupPresenter {
 /** Do not raise a card on service restart or takeover; only a new control connection. */
 internal fun connectionCardFallback(previous: LinkState?, current: LinkState, alreadyShown: Boolean): Boolean =
     !alreadyShown && current == LinkState.CONNECTED && (previous == LinkState.CONNECTING || previous == LinkState.DISCONNECTED)
+
+/** A preview checks the overlay itself; never create a second notification alongside the service. */
+internal fun shouldPostPopupFallback(preview: Boolean, wanted: Boolean, connectionPosted: Boolean): Boolean =
+    !preview && wanted && !connectionPosted

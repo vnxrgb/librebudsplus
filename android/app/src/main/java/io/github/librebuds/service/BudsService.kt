@@ -161,6 +161,7 @@ class BudsService : Service() {
         val content = notificationText(state)
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(state, content), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         notificationGate.remember(notificationPresentation(state, content))
+        if (ConnectionNotificationSettings.isVisible(this)) PopupPresenter.cancelFallbackNotification(this)
         true
     } catch (e: ForegroundServiceStartNotAllowedException) {
         Log.w(TAG, "Not allowed to start the connection service now", e)
@@ -292,6 +293,9 @@ class BudsService : Service() {
                 val content = notificationText(state)
                 notificationGate.publish(notificationPresentation(state, content)) {
                     manager.notify(NOTIFICATION_ID, notification(state, content))
+                    if (ConnectionNotificationSettings.isVisible(this@BudsService)) {
+                        PopupPresenter.cancelFallbackNotification(this@BudsService)
+                    }
                 }
                 // A link that just ended may leave another connected pair to switch to.
                 if (state.link == LinkState.CONNECTED || state.link == LinkState.TAKEN_OVER) {
@@ -454,7 +458,7 @@ class BudsService : Service() {
     companion object {
         private const val TAG = "BudsService"
         private const val CHANNEL_ID = ConnectionNotificationSettings.CHANNEL_ID
-        private const val NOTIFICATION_ID = 1
+        private const val NOTIFICATION_ID = ConnectionNotificationSettings.NOTIFICATION_ID
         private const val ACTION_START = "io.github.librebuds.action.START"
         private const val EXTRA_ADDRESS = "address"
 

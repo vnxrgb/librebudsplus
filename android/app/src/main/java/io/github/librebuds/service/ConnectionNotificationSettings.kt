@@ -15,6 +15,15 @@ import io.github.librebuds.R
  * or recreate a channel with a different ID to override the user's notification preference. */
 internal object ConnectionNotificationSettings {
     const val CHANNEL_ID = "connection"
+    const val NOTIFICATION_ID = 1
+
+    /** An enabled channel alone is not proof that a foreground notification is posted. */
+    fun isPosted(context: Context): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        return isVisible(context) && manager.activeNotifications.any {
+            it.id == NOTIFICATION_ID && it.notification.channelId == CHANNEL_ID
+        }
+    }
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
