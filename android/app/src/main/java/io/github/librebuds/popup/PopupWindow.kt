@@ -22,6 +22,7 @@ package io.github.librebuds.popup
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.annotation.SuppressLint
@@ -43,6 +44,7 @@ import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -85,6 +87,7 @@ class PopupWindow(
     private var stateCollector: Job? = null
     private var model: PopupModel? = null
     private var clip: ClipPlayer? = null
+    private val productAnimators = mutableListOf<ObjectAnimator>()
     private var switchingMode = false
 
     override val isOpen: Boolean
@@ -160,6 +163,7 @@ class PopupWindow(
                 mView.alpha = 0f
                 mWindowManager.addView(mView, mParams)
                 slideInOnFirstDraw()
+                startProductMotion()
 
                 collectState()
 
@@ -295,6 +299,7 @@ class PopupWindow(
 
     private fun showProduct(model: PopupModel) {
         releasePlayer()
+        stopProductMotion()
         val slot = mView.findViewById<FrameLayout>(R.id.popup_art)
         slot.removeAllViews()
         if (ProductArt.useTextOnlyBatteryArt(model.profileId)) {
@@ -302,12 +307,55 @@ class PopupWindow(
             return
         }
         slot.visibility = View.VISIBLE
-        val image = ImageView(context).apply {
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setImageResource(ProductArt.hero(model.art, model.profileId))
+        // Each image lines up with its own battery reading below.
+        val density = context.resources.displayMetrics.density
+        val parts = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+            clipChildren = false
+            clipToPadding = false
         }
-        slot.addView(image, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        val resources = listOf(
+            ProductArt.bud(true, model.art, model.profileId),
+            ProductArt.bud(false, model.art, model.profileId),
+            ProductArt.case(model.profileId)
+        )
+        resources.forEachIndexed { index, resource ->
+            val image = ImageView(context).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageResource(resource)
+                setPadding((4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt())
+                cameraDistance = 1000f * density
+            }
+            parts.addView(image, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            // A bounded perspective tilt is appropriate for the transparent 2D artwork;
+            // never turn it edge-on or show a mirrored, fabricated rear surface.
+            if (index < 2) {
+                val direction = if (index == 0) 1f else -1f
+                productAnimators += ObjectAnimator.ofPropertyValuesHolder(image,
+                    PropertyValuesHolder.ofFloat(View.ROTATION_Y, -24f * direction, 24f * direction),
+                    PropertyValuesHolder.ofFloat(View.ROTATION, -5f * direction, 5f * direction)
+                ).apply {
+                    duration = 1400L
+                    repeatMode = ValueAnimator.REVERSE
+                    repeatCount = ValueAnimator.INFINITE
+                    interpolator = AccelerateDecelerateInterpolator()
+                }
+            }
+        }
+        slot.addView(parts, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun startProductMotion() {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        productAnimators.forEach { it.start() }
+    }
+
+    private fun stopProductMotion() {
+        productAnimators.forEach { it.cancel() }
+        productAnimators.clear()
     }
 
     private fun showArt(art: PopupArt) {
@@ -436,6 +484,7 @@ class PopupWindow(
         try {
             if (isClosing || mView.parent == null) return
             isClosing = true
+            stopProductMotion()
 
             autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
             stateCollector?.cancel()
@@ -463,6 +512,7 @@ class PopupWindow(
 
     private fun removeView() {
         autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
+        stopProductMotion()
         releasePlayer()
         stateCollector?.cancel()
         stateCollector = null
