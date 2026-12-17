@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="quick_anc">ANC</string>
+    <string name="quick_transparency">Transparency</string>
+    <string name="quick_notification_summary">%1$s · %2$s</string>
 </resources>

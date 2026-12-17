@@ -4,7 +4,6 @@ package io.github.librebuds.ui.model
 import android.content.Context
 import io.github.librebuds.LibreBudsApp
 import io.github.librebuds.R
-import io.github.librebuds.protocol.command.AncMode
 import io.github.librebuds.state.BudsState
 
 /** Only a live control channel can expose interactive noise controls. */
@@ -22,3 +21,10 @@ internal val quickNoiseButtons = listOf(
     QuickNoiseButton(NoiseControlMode.OFF, R.id.quick_mode_off, R.id.quick_mode_off_icon, R.id.quick_mode_off_label),
     QuickNoiseButton(NoiseControlMode.NOISE_CANCELLATION, R.id.quick_mode_cancellation, R.id.quick_mode_cancellation_icon, R.id.quick_mode_cancellation_label),
 )
+
+internal val NoiseControlMode.quickLabel: Int
+    get() = when (this) {
+        NoiseControlMode.AWARENESS -> R.string.quick_transparency
+        NoiseControlMode.OFF -> R.string.off
+        NoiseControlMode.NOISE_CANCELLATION -> R.string.quick_anc
+    }

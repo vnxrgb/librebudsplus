@@ -56,6 +56,7 @@ import io.github.librebuds.ui.components.ProductArt
 import io.github.librebuds.ui.model.NoiseControlMode
 import io.github.librebuds.ui.model.quickNoiseButtons
 import io.github.librebuds.ui.model.quickNoiseModes
+import io.github.librebuds.ui.model.quickLabel
 import io.github.librebuds.ui.model.Battery
 import io.github.librebuds.ui.model.toUiBatteries
 import kotlinx.coroutines.Job
@@ -435,16 +436,17 @@ class BudsService : Service() {
             .setSmallIcon(R.drawable.ic_buds)
             .setColor(ContextCompat.getColor(this, R.color.notification_accent))
             .setContentTitle(content.title)
-            .setContentText(content.text)
+            .setContentText(NoiseControlMode.of(state.anc)?.takeIf { it in modes }?.let {
+                getString(R.string.quick_notification_summary, content.text, getString(it.quickLabel))
+            } ?: content.text)
             .setContentIntent(open)
             .apply {
                 if (modes.isNotEmpty()) {
                     setStyle(NotificationCompat.DecoratedCustomViewStyle())
                     setCustomBigContentView(noiseNotification(state, content, modes))
                     setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                } else {
-                    addAction(0, getString(R.string.notification_hide), hide)
                 }
+                addAction(0, getString(R.string.notification_hide), hide)
             }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
