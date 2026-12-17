@@ -39,6 +39,8 @@ jobs:
                   data = get(name, 60_000_000)
                   with zipfile.ZipFile(io.BytesIO(data)) as z:
                       print('PACK', key, name, 'size', len(data), 'SHA256', hashlib.sha256(data).hexdigest())
+                      print('FULL INVENTORY', json.dumps([{'name': i.filename, 'bytes': i.file_size} for i in z.infolist() if not i.is_dir()], ensure_ascii=True))
+                      (output / (key + '-inventory.json')).write_text(json.dumps([{'name': i.filename, 'bytes': i.file_size} for i in z.infolist() if not i.is_dir()], indent=2))
                       for info in z.infolist():
                           bn = pathlib.PurePosixPath(info.filename).name
                           if re.search(r'\.mp4$|\.webm$|\.glb$|\.gltf$|\.mov$|\.webp$|iv_device_logo\.png$', bn, re.I):
