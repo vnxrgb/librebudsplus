@@ -78,6 +78,7 @@ class BudsService : Service() {
     private val scope = MainScope()
     private var collector: Job? = null
     private val planner = AutoConnectPlanner()
+    private val batteryAlerts by lazy { BatteryAlerts(this) }
     private val notificationGate = PresentationGate<NotificationPresentation>()
     private val islandGate = PresentationGate<Pair<IslandWindow, List<Battery>>>()
 
@@ -270,6 +271,7 @@ class BudsService : Service() {
             var previous: LinkState? = null
             controller.state.collect { state ->
                 planner.onState(state)
+                batteryAlerts.update(state)
                 val islandWanted = islandShouldShow(
                     previous = previous,
                     current = state.link,

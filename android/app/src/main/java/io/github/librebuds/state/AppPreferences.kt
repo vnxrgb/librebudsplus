@@ -53,6 +53,34 @@ class AppPreferences(context: Context) {
             .getOrDefault(PopupStyle.ISLAND)
         set(value) = prefs.edit { putString("popup_style", value.name) }
 
+    var popupDurationSeconds: Int
+        get() = prefs.getInt("popup_duration_seconds", 0).takeIf { it in listOf(0, 5, 10, 15, 20) } ?: 0
+        set(value) = prefs.edit { putInt("popup_duration_seconds", value) }
+
+    var hidePopupInLandscape: Boolean
+        get() = prefs.getBoolean("hide_popup_landscape", false)
+        set(value) = prefs.edit { putBoolean("hide_popup_landscape", value) }
+
+    var hidePopupOnLockScreen: Boolean
+        get() = prefs.getBoolean("hide_popup_locked", true)
+        set(value) = prefs.edit { putBoolean("hide_popup_locked", value) }
+
+    var lowBatteryAlerts: Boolean
+        get() = prefs.getBoolean("low_battery_alerts", false)
+        set(value) = prefs.edit { putBoolean("low_battery_alerts", value) }
+
+    var chargeCompleteAlerts: Boolean
+        get() = prefs.getBoolean("charge_complete_alerts", false)
+        set(value) = prefs.edit { putBoolean("charge_complete_alerts", value) }
+
+    var batteryImbalanceAlerts: Boolean
+        get() = prefs.getBoolean("battery_imbalance_alerts", false)
+        set(value) = prefs.edit { putBoolean("battery_imbalance_alerts", value) }
+
+    var noiseHaptics: Boolean
+        get() = prefs.getBoolean("noise_haptics", true)
+        set(value) = prefs.edit { putBoolean("noise_haptics", value) }
+
     /** Wall-clock time the popup was last shown for a cooldown [key] (see `cooldownKey`). */
     fun lastPopupAt(key: String): Long? = PopupTimes.decode(prefs.getString("popup_times", null))[key]
 

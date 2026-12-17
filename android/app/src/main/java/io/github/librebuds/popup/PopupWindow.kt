@@ -232,7 +232,8 @@ class PopupWindow(
     private fun restartAutoClose() {
         autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
         autoCloseRunnable = Runnable { close() }
-        autoCloseHandler.postDelayed(autoCloseRunnable!!, POPUP_AUTO_CLOSE_MILLIS)
+        val seconds = io.github.librebuds.state.AppPreferences(context).popupDurationSeconds
+        autoCloseHandler.postDelayed(autoCloseRunnable!!, if (seconds == 0) POPUP_AUTO_CLOSE_MILLIS else seconds * 1000L)
     }
 
     private fun renderNoiseControls(state: BudsState) {
@@ -257,6 +258,7 @@ class PopupWindow(
                 if (switchingMode || !matchesNoiseTarget(app.repository.state.value, state.address, state.profileId)) return@setOnClickListener
                 restartAutoClose()
                 if (active) return@setOnClickListener
+                if (io.github.librebuds.state.AppPreferences(context).noiseHaptics) target.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                 switchingMode = true
                 autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
                 renderNoiseControls(app.repository.state.value)

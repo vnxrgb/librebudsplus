@@ -123,12 +123,16 @@ object PopupPresenter {
     /** Shows the popup in the style chosen in Settings; [art] is only used by the card. */
     fun show(context: Context, model: PopupModel, art: PopupArt) {
         val preferences = AppPreferences(context)
+        val locked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+        if (preferences.hidePopupOnLockScreen && locked) return
+        if (preferences.hidePopupInLandscape &&
+            context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) return
         val action = popupAction(
             enabled = preferences.popupEnabled,
             style = preferences.popupStyle,
             canDrawOverlays = Settings.canDrawOverlays(context),
             notificationsAllowed = notificationsAllowed(context),
-            locked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true,
+            locked = locked,
         )
         val shown = when (action) {
             PopupAction.Island -> showIsland(context, model)

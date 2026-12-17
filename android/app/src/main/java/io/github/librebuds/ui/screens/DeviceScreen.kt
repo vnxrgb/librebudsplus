@@ -46,6 +46,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import io.github.librebuds.R
 import io.github.librebuds.state.LinkState
+import io.github.librebuds.state.PairHistory
+import io.github.librebuds.state.AppPreferences
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import io.github.librebuds.ui.components.SoundProfilesPanel
 import io.github.librebuds.ui.DeviceViewModel
 import io.github.librebuds.ui.PairRow
 import io.github.librebuds.ui.SettingsViewModel
@@ -109,6 +114,8 @@ fun DeviceScreen(
     onOpenSettings: () -> Unit,
     onOpenMultipoint: () -> Unit
 ) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val settings by settingsViewModel.ui.collectAsStateWithLifecycle()
     val batteries = ui.state.battery.toUiBatteries()
@@ -168,6 +175,14 @@ fun DeviceScreen(
                         }
                     )), style = MaterialTheme.typography.bodySmall)
                 }
+            }
+            val lastConnection = PairHistory(context).all()[address.uppercase()]
+            if (lastConnection != null && !(current && ui.state.isConnected)) {
+                Text(
+                    stringResource(R.string.everyday_last_connected, DateUtils.getRelativeTimeSpanString(lastConnection).toString()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             if (!current) return@Column
             // A clear three-part product interface replaces one endless settings page.
@@ -234,7 +249,10 @@ fun DeviceScreen(
                                 NoiseControlSettings(
                                     selected = ui.selectedNoiseMode,
                                     modes = offeredModes(ui.listedModes, showOffMode),
-                                    onSelected = viewModel::selectNoiseMode
+                                    onSelected = { mode ->
+                                        if (AppPreferences(context).noiseHaptics) haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                        viewModel.selectNoiseMode(mode)
+                                    }
                                 )
                             }
                         }
@@ -243,6 +261,7 @@ fun DeviceScreen(
                         }
                     }
                     if (ui.state.isConnected) {
+                        SoundProfilesPanel(ui.state, settings.model, ui.listedModes)
                         QuickActionsPanel(settings.model, onChange = settingsViewModel::apply, onOpenMultipoint = onOpenMultipoint)
                     }
                     ui.error?.let { error ->

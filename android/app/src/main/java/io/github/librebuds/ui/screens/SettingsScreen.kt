@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.librebuds.service.ConnectionNotificationSettings
+import io.github.librebuds.state.AppPreferences
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.librebuds.BuildConfig
@@ -136,6 +137,7 @@ fun SettingsScreen(
                     }
                 }
             }
+            EverydayPreferences()
             StyledList(title = "App controls") {
                 StyledToggle(
                     label = stringResource(R.string.show_off_mode),
@@ -209,5 +211,45 @@ fun SettingsScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun EverydayPreferences() {
+    val context = LocalContext.current
+    val preferences = remember(context) { AppPreferences(context) }
+    var duration by remember { mutableStateOf(preferences.popupDurationSeconds) }
+    var landscape by remember { mutableStateOf(preferences.hidePopupInLandscape) }
+    var locked by remember { mutableStateOf(preferences.hidePopupOnLockScreen) }
+    var low by remember { mutableStateOf(preferences.lowBatteryAlerts) }
+    var charged by remember { mutableStateOf(preferences.chargeCompleteAlerts) }
+    var imbalance by remember { mutableStateOf(preferences.batteryImbalanceAlerts) }
+    var haptics by remember { mutableStateOf(preferences.noiseHaptics) }
+    StyledList(title = stringResource(R.string.everyday_popup_settings)) {
+        StyledListItem(
+            name = stringResource(R.string.everyday_popup_duration),
+            description = if (duration == 0) stringResource(R.string.everyday_default) else stringResource(R.string.everyday_seconds, duration),
+            onClick = {
+                val values = listOf(0, 5, 10, 15, 20)
+                duration = values[(values.indexOf(duration) + 1) % values.size]
+                preferences.popupDurationSeconds = duration
+            }
+        )
+        StyledToggle(label = stringResource(R.string.everyday_landscape), checked = landscape,
+            onCheckedChange = { landscape = it; preferences.hidePopupInLandscape = it })
+        StyledToggle(label = stringResource(R.string.everyday_lock_screen), checked = locked,
+            onCheckedChange = { locked = it; preferences.hidePopupOnLockScreen = it })
+        StyledToggle(label = stringResource(R.string.everyday_haptics), checked = haptics,
+            onCheckedChange = { haptics = it; preferences.noiseHaptics = it })
+    }
+    StyledList(title = stringResource(R.string.everyday_battery_alerts)) {
+        StyledToggle(label = stringResource(R.string.everyday_low_battery), checked = low,
+            description = stringResource(R.string.everyday_low_battery_description),
+            onCheckedChange = { low = it; preferences.lowBatteryAlerts = it })
+        StyledToggle(label = stringResource(R.string.everyday_charge_complete), checked = charged,
+            onCheckedChange = { charged = it; preferences.chargeCompleteAlerts = it })
+        StyledToggle(label = stringResource(R.string.everyday_imbalance), checked = imbalance,
+            description = stringResource(R.string.everyday_imbalance_description),
+            onCheckedChange = { imbalance = it; preferences.batteryImbalanceAlerts = it })
     }
 }
