@@ -115,7 +115,7 @@ internal class RealtimeProductView(
             addView(surface, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             val model = ModelViewer(surface)
             viewer = model
-            model.view.isShadowingEnabled = false
+            model.view.setShadowingEnabled(false)
             model.renderer.clearOptions = model.renderer.clearOptions.apply {
                 clear = true
                 clearColor = floatArrayOf(Color.red(background)/255f, Color.green(background)/255f,
