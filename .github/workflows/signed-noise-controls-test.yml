@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: signed-noise-controls-test-${{ github.ref }}
@@ -153,12 +153,14 @@ jobs:
         if: always()
         run: rm -f android/stable-keystore.jks android/keystore.properties
 
-      - name: Upload signed test APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: librebuds-plus-noise-controls-signed
-          path: |
-            ${{ runner.temp }}/librebuds-plus-noise-controls-test.apk
-            ${{ runner.temp }}/librebuds-plus-noise-controls-test.apk.sha256
-          if-no-files-found: error
-
+      - name: Publish direct signed APK as test prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="test-1.3.1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" "$RUNNER_TEMP/librebuds-plus-noise-controls-test.apk" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "LibreBuds+ 1.3.1 test build ${GITHUB_RUN_ID}" \
+            --notes "Signed test build from the feature branch. Not a stable release. Install the APK directly."
+          echo "Direct APK: https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/librebuds-plus-noise-controls-test.apk" >> "$GITHUB_STEP_SUMMARY"

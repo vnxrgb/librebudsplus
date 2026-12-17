@@ -125,35 +125,35 @@ private fun robotoFlex(
 )
 
 val display = robotoFlex(
-    wght = 800f,
-    grad = 100f,
+    wght = 600f,
+    grad = 0f,
     wdth = 100f
 )
 
 val displayEmphasized = robotoFlex(
-    wght = 1000f,
-    slnt = -2f,
-    grad = 150f,
-    wdth = 150f,
+    wght = 650f,
+    slnt = 0f,
+    grad = 0f,
+    wdth = 100f,
 )
 
 val body = robotoFlex()
 
 val bodyEmphasized = robotoFlex(
-    wght = 600f,
-    wdth = 130f,
-    grad = 75f,
+    wght = 500f,
+    wdth = 100f,
+    grad = 0f,
 )
 
 val label = robotoFlex(
-    wght = 450f,
-    grad = 50f
+    wght = 400f,
+    grad = 0f
 )
 
 val labelEmphasized = robotoFlex(
-    wght = 600f,
-    wdth = 140f,
-    grad = 75f
+    wght = 500f,
+    wdth = 100f,
+    grad = 0f
 )
 
 

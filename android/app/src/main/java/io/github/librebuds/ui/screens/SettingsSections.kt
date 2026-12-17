@@ -38,7 +38,6 @@ import io.github.librebuds.protocol.command.Gesture
 import io.github.librebuds.protocol.command.Side
 import io.github.librebuds.state.SettingChange
 import io.github.librebuds.ui.SettingsUi
-import io.github.librebuds.ui.components.PremiumSegmentedTabs
 import io.github.librebuds.ui.components.StyledBottomSheet
 import io.github.librebuds.ui.components.StyledList
 import io.github.librebuds.ui.components.StyledListItem
@@ -74,6 +73,7 @@ fun DeviceSettingsSections(
     onChange: (SettingChange) -> Unit,
     onOpenMultipoint: () -> Unit,
     onRing: (Side, Boolean) -> Unit = { _, _ -> },
+    audioOnly: Boolean = true,
 ) {
     val model = ui.model
     var request by remember { mutableStateOf<PickerRequest?>(null) }
@@ -81,19 +81,7 @@ fun DeviceSettingsSections(
     // Keep hardware verification metadata in the model, not repeated in every settings card.
     fun note(vararg capabilities: String): String? = null
 
-    // Three focused groups replace the old endless list. All existing controls stay reachable.
-    var section by remember { mutableStateOf(0) }
-    PremiumSegmentedTabs(
-        labels = listOf(
-            stringResource(R.string.device_section_audio),
-            stringResource(R.string.device_section_gestures),
-            stringResource(R.string.device_section_more)
-        ),
-        selected = section,
-        onSelect = { section = it }
-    )
-    when (section) {
-        0 -> {
+    if (audioOnly) {
             NoiseExtrasSection(model, note("anc", "singleBudAnc"), open, onChange)
             AdaptiveAudioSection(model, note("adaptiveVolume", "aiConversation"), onChange)
     model.equalizer?.let { picker ->
@@ -159,8 +147,7 @@ fun DeviceSettingsSections(
             )
         }
     }
-        }
-        1 -> {
+    } else {
     if (model.gestures.isNotEmpty()) {
         StyledList(title = stringResource(R.string.section_gestures), description = note("gestures")) {
             model.gestures.forEach { GestureRows(it, onChange, open) }
@@ -168,8 +155,6 @@ fun DeviceSettingsSections(
     }
     PinchSection(model, note("pinch"), open, onChange)
     HeadControlSection(model, note("headControl"), open, onChange)
-        }
-        else -> {
     val wearExtras = model.earTip != null || Feature.DROP_DETECTION in model.switches || model.restReminder != null
     if (model.wear != null || wearExtras) {
         StyledList(title = stringResource(R.string.section_wear), description = note("wear", "earTip", "dropDetection", "restReminder")) {
@@ -194,7 +179,6 @@ fun DeviceSettingsSections(
         }
     }
 
-        }
     }
 
     // Rebuilt from the live model on every recomposition, like [CancellationLevelList]'s sheet.

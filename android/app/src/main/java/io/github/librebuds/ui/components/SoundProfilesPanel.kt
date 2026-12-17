@@ -5,6 +5,12 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -100,19 +106,30 @@ internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: L
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        StyledList(title = stringResource(R.string.everyday_sound_profiles), description = stringResource(R.string.everyday_profiles_description)) {
-            Slot.entries.forEach { slot ->
-                StyledListItem(
-                    name = stringResource(slot.label),
-                    description = if (saved[slot] != null) stringResource(R.string.everyday_custom_profile) else stringResource(R.string.everyday_default),
-                    enabled = !running,
-                    onClick = { apply(slot) },
-                    trailingContent = {
-                        TextButton(enabled = !running, onClick = { edit = slot }) {
-                            Text(stringResource(R.string.everyday_customize))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.everyday_sound_profiles), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        }
+        Slot.entries.chunked(2).forEach { entries ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                entries.forEach { slot ->
+                    val preset = saved[slot] ?: slot.defaults
+                    val selected = (preset.mode == null || preset.mode == NoiseControlMode.of(state.anc)) &&
+                        (preset.latency == null || model.lowLatency == null || preset.latency == model.lowLatency) &&
+                        (preset.eq == null || preset.eq == model.equalizer?.current) &&
+                        (preset.level == null || preset.level == state.anc?.level)
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.weight(1f).clickable(enabled = !running) { apply(slot) }
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(slot.label), style = MaterialTheme.typography.titleSmall)
+                            TextButton(enabled = !running, onClick = { edit = slot }) {
+                                Text(stringResource(R.string.everyday_customize), style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
-                )
+                }
             }
         }
         if (running) Text(stringResource(R.string.everyday_applying), style = MaterialTheme.typography.bodySmall)

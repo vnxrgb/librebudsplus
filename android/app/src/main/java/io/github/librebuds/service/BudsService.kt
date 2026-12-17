@@ -39,11 +39,6 @@ import io.github.librebuds.companion.isBluetoothOn
 import io.github.librebuds.companion.readDetectedBuds
 import io.github.librebuds.companion.trackPresence
 import io.github.librebuds.diag.EventLog
-import io.github.librebuds.overlay.ConnectionIslandSlot
-import io.github.librebuds.overlay.IslandHost
-import io.github.librebuds.overlay.IslandWindow
-import io.github.librebuds.overlay.islandBatteryLevel
-import io.github.librebuds.overlay.islandShouldShow
 import io.github.librebuds.popup.PopupPresenter
 import io.github.librebuds.state.AppPreferences
 import io.github.librebuds.state.BudsState
@@ -80,7 +75,6 @@ class BudsService : Service() {
     private val planner = AutoConnectPlanner()
     private val batteryAlerts by lazy { BatteryAlerts(this) }
     private val notificationGate = PresentationGate<NotificationPresentation>()
-    private val islandGate = PresentationGate<Pair<IslandWindow, List<Battery>>>()
 
     // The latest connect launched by this service and the address it is for.
     private var connectJob: Job? = null
@@ -89,7 +83,6 @@ class BudsService : Service() {
 
     // Stopping with the latest startId never discards a START that is still being delivered.
     private var lastStartId = 0
-    private var island: IslandWindow? = null
     private var receiverRegistered = false
 
     // What evaluate() was asked for since the last decision; main thread only.
@@ -150,9 +143,6 @@ class BudsService : Service() {
         // Nothing keeps a session alive without the service; drop it rather than leak it.
         val link = LibreBudsApp.from(this).controller.state.value.link
         if (link == LinkState.CONNECTED || link == LinkState.CONNECTING) LibreBudsApp.from(this).controller.disconnect()
-        ConnectionIslandSlot.unregister()
-        island?.forceClose()
-        island = null
         scope.cancel()
         super.onDestroy()
     }
@@ -273,22 +263,7 @@ class BudsService : Service() {
             controller.state.collect { state ->
                 planner.onState(state)
                 batteryAlerts.update(state)
-                val cardDelivered = PopupPresenter.onConnected(this@BudsService, state, previous)
-                val islandWanted = !cardDelivered && islandShouldShow(
-                    previous = previous,
-                    current = state.link,
-                    enabled = AppPreferences(this@BudsService).showIsland,
-                    canDrawOverlays = Settings.canDrawOverlays(this@BudsService),
-                    popupShowing = PopupPresenter.isShowing(state.profileId),
-                )
-                if (islandWanted) {
-                    showIsland(state)
-                }
-                // Only repaint a visible island when its displayed batteries actually change.
-                island?.takeIf { islandHost.islandOpen }?.let { window ->
-                    val batteries = state.battery.toUiBatteries()
-                    islandGate.publish(window to batteries) { window.update(batteries) }
-                }
+                PopupPresenter.onConnected(this@BudsService, state, previous)
                 // Settings, timestamps and unrelated reports do not change the notification.
                 val content = notificationText(state)
                 notificationGate.publish(notificationPresentation(state, content)) {
@@ -339,32 +314,6 @@ class BudsService : Service() {
                     if (running && alive) evaluate("connect finished")
                 }
             }
-        }
-    }
-
-    /** Shows the connection island; runs on the main thread, where the state collector runs. */
-    private fun showIsland(state: BudsState) {
-        if (islandHost.islandOpen) return
-        val window = IslandWindow(this)
-        island = window
-        // Removed at once (no close animation) when a case-open popup arrives, so they never overlap.
-        ConnectionIslandSlot.register(isOpen = { islandHost.islandOpen }, close = { window.forceClose() })
-        val shape = LibreBudsApp.from(this).registry.profiles.firstOrNull { it.id == state.profileId }?.art ?: "generic"
-        window.show(state.name ?: getString(R.string.app_name), islandBatteryLevel(state.battery), islandHost, ProductArt.thumbnail(shape, state.profileId))
-    }
-
-    private val islandHost = object : IslandHost {
-        override var islandOpen = false
-
-        override fun batteries(): List<Battery> = LibreBudsApp.from(this@BudsService).controller.state.value.battery.toUiBatteries()
-
-        override fun takeOver() {
-            val app = LibreBudsApp.from(this@BudsService)
-            app.appScope.launch { app.controller.takeOver() }
-        }
-
-        override fun openApp() {
-            startActivity(MainActivity.openIntent(this@BudsService, LibreBudsApp.from(this@BudsService).controller.state.value.linkedAddress()))
         }
     }
 
@@ -445,7 +394,6 @@ class BudsService : Service() {
                     setCustomBigContentView(noiseNotification(state, content, modes))
                     setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 }
-                addAction(0, getString(R.string.notification_hide), hide)
             }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -530,7 +478,7 @@ fun notificationContent(state: BudsState, appName: String, connected: String, co
     return when (state.link) {
         LinkState.CONNECTED -> NotificationContent(
             name,
-            listOfNotNull(state.device.model?.takeIf { it != state.name }, state.battery?.let(::batterySummary)).joinToString(" · ").ifEmpty { connected },
+            listOfNotNull(state.device.model?.takeIf { model -> !name.contains(model, ignoreCase = true) }, state.battery?.let(::batterySummary)).joinToString(" · ").ifEmpty { connected },
         )
         LinkState.CONNECTING -> NotificationContent(name, connecting)
         LinkState.TAKEN_OVER -> NotificationContent(name, takenOver)

@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.librebuds.BuildConfig
 import io.github.librebuds.R
-import io.github.librebuds.popup.PopupStyle
 import io.github.librebuds.popup.PopupPresenter
 import android.widget.Toast
 import io.github.librebuds.ui.components.ListItemOrientation
@@ -57,12 +56,9 @@ fun SettingsScreen(
     onAccentPresetChange: (AccentPreset) -> Unit,
     showOffMode: Boolean,
     onShowOffModeChange: (Boolean) -> Unit,
-    showIsland: Boolean,
-    onShowIslandChange: (Boolean) -> Unit,
     popupEnabled: Boolean,
     onPopupEnabledChange: (Boolean) -> Unit,
-    popupStyle: PopupStyle,
-    onPopupStyleChange: (PopupStyle) -> Unit,
+    deviceInfo: List<String?>? = null,
     overlay: OverlayAccess,
     onOpenAppInfo: () -> Unit,
     companionPair: String?,
@@ -139,39 +135,12 @@ fun SettingsScreen(
                     }
                 }
             }
-            EverydayPreferences()
+            EverydayPreferences(popupEnabled, onPopupEnabledChange, overlay)
             StyledList(title = "App controls") {
                 StyledToggle(
                     label = stringResource(R.string.show_off_mode),
                     checked = showOffMode,
                     onCheckedChange = onShowOffModeChange
-                )
-                StyledToggle(
-                    label = stringResource(R.string.show_island),
-                    checked = showIsland,
-                    onCheckedChange = onShowIslandChange
-                )
-                StyledToggle(
-                    label = stringResource(R.string.popup_enabled),
-                    checked = popupEnabled,
-                    onCheckedChange = onPopupEnabledChange
-                )
-                // Two styles only, so a tap switches to the other one; the row shows the current choice.
-                StyledListItem(
-                    name = stringResource(R.string.popup_style),
-                    description = stringResource(
-                        if (popupStyle == PopupStyle.ISLAND) R.string.popup_style_island else R.string.popup_style_card
-                    ),
-                    enabled = popupEnabled,
-                    onClick = { onPopupStyleChange(if (popupStyle == PopupStyle.ISLAND) PopupStyle.CARD else PopupStyle.ISLAND) }
-                )
-                StyledListItem(
-                    name = stringResource(R.string.preview_connection_popup),
-                    description = stringResource(R.string.preview_connection_popup_description),
-                    onClick = {
-                        if (!overlay.granted) overlay.request()
-                        else if (!PopupPresenter.preview(context)) Toast.makeText(context, R.string.preview_connection_popup_failed, Toast.LENGTH_LONG).show()
-                    }
                 )
                 StyledListItem(
                     name = stringResource(R.string.persistent_notification),
@@ -206,6 +175,9 @@ fun SettingsScreen(
                     )
                     PermissionHintRow(overlay.hint, onOpenAppInfo)
                 }
+            }
+            deviceInfo?.let { io.github.librebuds.ui.components.AboutCard(it.getOrNull(0), it.getOrNull(1), it.getOrNull(2)) }
+            StyledList(title = stringResource(R.string.redesign_support)) {
                 // Share hands the redacted export to another app; save keeps it as a file the person picks.
                 StyledListItem(
                     name = stringResource(R.string.share_diagnostics),
@@ -225,7 +197,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun EverydayPreferences() {
+private fun EverydayPreferences(popupEnabled: Boolean, onPopupEnabledChange: (Boolean) -> Unit, overlay: OverlayAccess) {
     val context = LocalContext.current
     val preferences = remember(context) { AppPreferences(context) }
     var duration by remember { mutableStateOf(preferences.popupDurationSeconds) }
@@ -236,6 +208,21 @@ private fun EverydayPreferences() {
     var imbalance by remember { mutableStateOf(preferences.batteryImbalanceAlerts) }
     var haptics by remember { mutableStateOf(preferences.noiseHaptics) }
     StyledList(title = stringResource(R.string.everyday_popup_settings)) {
+                StyledToggle(
+                    label = stringResource(R.string.unified_connection_popup),
+                    description = stringResource(R.string.unified_connection_popup_description),
+                    checked = popupEnabled,
+                    onCheckedChange = onPopupEnabledChange
+                )
+                StyledListItem(
+                    name = stringResource(R.string.preview_connection_popup),
+                    description = stringResource(R.string.preview_connection_popup_description),
+                    onClick = {
+                        if (!overlay.granted) overlay.request()
+                        else if (!PopupPresenter.preview(context)) Toast.makeText(context, R.string.preview_connection_popup_failed, Toast.LENGTH_LONG).show()
+                    }
+                )
+
         StyledListItem(
             name = stringResource(R.string.everyday_popup_duration),
             description = if (duration == 0) stringResource(R.string.everyday_default) else stringResource(R.string.everyday_seconds, duration),

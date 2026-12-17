@@ -54,7 +54,6 @@ import io.github.librebuds.ui.components.SoundProfilesPanel
 import io.github.librebuds.ui.DeviceViewModel
 import io.github.librebuds.ui.PairRow
 import io.github.librebuds.ui.SettingsViewModel
-import io.github.librebuds.ui.components.AboutCard
 import io.github.librebuds.ui.components.BatteryView
 import io.github.librebuds.ui.components.NoiseControlSettings
 import io.github.librebuds.ui.components.QuickActionsPanel
@@ -139,9 +138,11 @@ fun DeviceScreen(
             )
         }
     ) {
+        Column(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(screenContentPadding()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -154,27 +155,11 @@ fun DeviceScreen(
                     onTakeOver = viewModel::takeOver
                 )
             }
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(stringResource(R.string.phone_link_status, stringResource(
-                        if (pair.connected || (current && ui.state.isConnected)) R.string.buds_connected else R.string.not_connected
-                    )), style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.control_link_status, stringResource(
-                        if (!current) R.string.not_connected else when (ui.state.link) {
-                            LinkState.CONNECTED -> R.string.buds_connected
-                            LinkState.CONNECTING -> R.string.connecting
-                            LinkState.TAKEN_OVER -> R.string.controlled_by_other
-                            LinkState.DISCONNECTED -> R.string.not_connected
-                        }
-                    )), style = MaterialTheme.typography.bodySmall)
-                }
+            if (notice == LinkNotice.NONE && selectedPage == 0) {
+                Text("● " + stringResource(R.string.buds_connected),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 4.dp))
             }
             val lastConnection = PairHistory(context).all()[address.uppercase()]
             if (lastConnection != null && !(current && ui.state.isConnected)) {
@@ -185,16 +170,6 @@ fun DeviceScreen(
                 )
             }
             if (!current) return@Column
-            // A clear three-part product interface replaces one endless settings page.
-            PremiumSegmentedTabs(
-                labels = listOf(
-                    stringResource(R.string.device_tab_home),
-                    stringResource(R.string.device_tab_controls),
-                    stringResource(R.string.device_tab_details)
-                ),
-                selected = selectedPage,
-                onSelect = { selectedPage = it }
-            )
             when (selectedPage) {
                 0 -> {
                     if (batteries.isNotEmpty()) {
@@ -272,10 +247,10 @@ fun DeviceScreen(
                         )
                     }
                 }
-                1 -> {
+                1, 2 -> {
                     if (ui.state.isConnected) {
                         DeviceSettingsSections(
-                            settings, onChange = settingsViewModel::apply,
+                            settings, audioOnly = selectedPage == 1, onChange = settingsViewModel::apply,
                             onOpenMultipoint = onOpenMultipoint, onRing = settingsViewModel::ring
                         )
                         settings.error?.let { error ->
@@ -294,8 +269,16 @@ fun DeviceScreen(
                         )
                     }
                 }
-                else -> AboutCard(ui.state.device.model, ui.state.device.firmware, ui.state.device.serial)
+                else -> Unit
             }
+        }
+        if (current) {
+            PremiumSegmentedTabs(
+                labels = listOf(stringResource(R.string.device_tab_home), stringResource(R.string.device_section_audio), stringResource(R.string.device_tab_controls)),
+                selected = selectedPage, onSelect = { selectedPage = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
         }
     }
 }

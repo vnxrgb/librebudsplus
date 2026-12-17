@@ -91,8 +91,8 @@ fun HomeScreen(pairs: List<PairRow>, permissionMissing: Boolean, onOpen: (PairRo
                 )
                 else -> {
                     Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineLarge,
+                        text = stringResource(R.string.redesign_my_devices),
+                        style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 4.dp)
                     )
                     StyledList {

@@ -24,7 +24,7 @@ internal val quickNoiseButtons = listOf(
 
 internal val NoiseControlMode.quickLabel: Int
     get() = when (this) {
-        NoiseControlMode.AWARENESS -> R.string.quick_transparency
+        NoiseControlMode.AWARENESS -> R.string.awareness
         NoiseControlMode.OFF -> R.string.off
         NoiseControlMode.NOISE_CANCELLATION -> R.string.quick_anc
     }

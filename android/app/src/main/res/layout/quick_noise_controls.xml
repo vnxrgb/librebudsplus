@@ -7,32 +7,6 @@
     android:baselineAligned="false"
     android:gravity="center">
     <LinearLayout
-        android:id="@+id/quick_mode_awareness"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:layout_marginStart="2dp"
-        android:layout_marginEnd="2dp"
-        android:minHeight="48dp"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="4dp">
-        <ImageView
-            android:id="@+id/quick_mode_awareness_icon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_mode_awareness" />
-        <TextView
-            android:id="@+id/quick_mode_awareness_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="@string/quick_transparency"
-            android:textColor="@color/widget_text"
-            android:textSize="12sp" />
-    </LinearLayout>
-    <LinearLayout
         android:id="@+id/quick_mode_off"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -81,6 +55,32 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/quick_anc"
+            android:textColor="@color/widget_text"
+            android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/quick_mode_awareness"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
+        android:minHeight="48dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="4dp">
+        <ImageView
+            android:id="@+id/quick_mode_awareness_icon"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_mode_awareness" />
+        <TextView
+            android:id="@+id/quick_mode_awareness_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/awareness"
             android:textColor="@color/widget_text"
             android:textSize="12sp" />
     </LinearLayout>

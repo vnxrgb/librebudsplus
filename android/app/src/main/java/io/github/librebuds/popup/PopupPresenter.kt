@@ -134,7 +134,7 @@ object PopupPresenter {
     /** Real connection is a fallback for models/phones which miss the lid beacon. */
     fun onConnected(context: Context, state: BudsState, previous: LinkState?): Boolean {
         val preferences = AppPreferences(context)
-        if (!preferences.popupEnabled || preferences.popupStyle != PopupStyle.CARD ||
+        if (!preferences.popupEnabled ||
             !connectionCardFallback(previous, state.link, isShowing(state.profileId))) return false
         val profile = LibreBudsApp.from(context).profile(state.profileId)
         val model = PopupModel(state.name ?: profile.name, profile.art, state.battery.toUiBatteries(), true, profile.id)
@@ -166,21 +166,25 @@ object PopupPresenter {
             event(context, "popup suppressed: landscape ($source)")
             return false
         }
-        if (source == "beacon" && popupRecentlyShown(lastFallback, model.profileId, System.currentTimeMillis(), 12_000L)) {
+        if (source != "preview" && popupBlocksIsland(current, model.profileId)) {
+            cancelFallbackNotification(context)
+            event(context, "popup already visible; keeping the same card ($source)")
+            return true
+        }
+        if (source == "beacon" && popupRecentlyShown(lastFallback, model.profileId, System.currentTimeMillis(), 20_000L)) {
             event(context, "popup suppressed: recent connection fallback")
             return true
         }
         val action = popupAction(
             enabled = source == "preview" || preferences.popupEnabled,
-            style = preferences.popupStyle,
+            style = PopupStyle.CARD,
             canDrawOverlays = Settings.canDrawOverlays(context),
             notificationsAllowed = notificationsAllowed(context),
             locked = locked,
         )
         val shown = try {
             when (action) {
-                PopupAction.Island -> showIsland(context, model)
-                PopupAction.Card -> showCard(context, model, art)
+                PopupAction.Island, PopupAction.Card -> showCard(context, model, art)
                 PopupAction.Notification, PopupAction.Nothing -> false
             }
         } catch (e: RuntimeException) {
@@ -230,15 +234,6 @@ object PopupPresenter {
         created = PopupWindow(context) { if (current === created) current = null }
         current = created
         return created.open(model, art)
-    }
-
-    /** Replaces any popup still on screen with the island. */
-    private fun showIsland(context: Context, model: PopupModel): Boolean {
-        current?.close()
-        lateinit var created: PopupIsland
-        created = PopupIsland(context) { if (current === created) current = null }
-        current = created
-        return created.open(model)
     }
 
     private fun notificationsAllowed(context: Context): Boolean =
