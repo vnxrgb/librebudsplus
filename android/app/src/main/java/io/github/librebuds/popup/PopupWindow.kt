@@ -20,6 +20,7 @@
 
 package io.github.librebuds.popup
 
+import io.github.librebuds.media.HuaweiMedia
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
@@ -304,14 +305,14 @@ class PopupWindow(
         stopOfficialArt()
         val slot = mView.findViewById<FrameLayout>(R.id.popup_art)
         slot.removeAllViews()
-        if (ProductArt.useTextOnlyBatteryArt(model.profileId)) {
+        if (ProductArt.useTextOnlyBatteryArt(model.profileId) && model.profileId !in HuaweiMedia.models) {
             slot.visibility = View.GONE
             return
         }
         slot.visibility = View.VISIBLE
-        if (model.profileId == "freebuds-6i") {
+        if (model.profileId in HuaweiMedia.models) {
             slot.layoutParams = slot.layoutParams.apply { height = (144 * context.resources.displayMetrics.density).toInt() }
-            officialArt = Huawei6iAnimation(context, slot)
+            officialArt = Huawei6iAnimation(context, slot,model.profileId,ProductArt.hero(model.art,model.profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(model.profileId) } ?: android.R.color.transparent)
             return
         }
         // Each image lines up with its own battery reading below.

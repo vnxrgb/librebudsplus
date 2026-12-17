@@ -50,7 +50,8 @@ import io.github.librebuds.ui.model.batteryParts
 fun BatteryView(
     batteryList: List<Battery>,
     art: String = "generic",
-    profileId: String? = null
+    profileId: String? = null,
+    address: String? = null
 ) {
     val parts = batteryParts(batteryList)
     val ordered = listOf(BatteryPart.LEFT, BatteryPart.RIGHT, BatteryPart.CASE)
@@ -62,7 +63,7 @@ fun BatteryView(
         verticalAlignment = Alignment.CenterVertically
     ) {
         ordered.forEach { part ->
-            BatterySlot(part, art, profileId, Modifier.weight(1f))
+            BatterySlot(part, art, profileId, address, Modifier.weight(1f))
         }
     }
 }
@@ -72,6 +73,7 @@ private fun BatterySlot(
     part: BatteryPartUi,
     art: String,
     profileId: String?,
+    address: String?,
     modifier: Modifier = Modifier
 ) {
     val progress = animateFloatAsState(
@@ -90,10 +92,10 @@ private fun BatterySlot(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             if (!ProductArt.useTextOnlyBatteryArt(profileId)) {
-                Image(painterResource(ProductArt.part(part.part, art, profileId)),
+                OfficialArtwork(profileId,address,when(part.part) { BatteryPart.LEFT -> "left.png"; BatteryPart.RIGHT -> "right.png"; BatteryPart.CASE -> "case.png" },ProductArt.part(part.part,art,profileId),
                     contentDescription = stringResource(part.imageLabel()),
                     alpha = if (part.missing) 0.35f else 1f,
-                    modifier = Modifier.size(29.dp), contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(29.dp),
                     colorFilter = if (profileId?.startsWith("pairfree-") == true) ColorFilter.tint(colors.onSurface) else null)
             }
             Column {

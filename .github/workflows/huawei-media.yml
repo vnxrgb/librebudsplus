@@ -1,0 +1,62 @@
+name: Prepare official Huawei media packs
+on:
+  push:
+    branches: [feature/popup-notification-noise-controls]
+    paths:
+      - 'scripts/prepare_huawei_media.py'
+      - '.github/workflows/huawei-media.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        model: ["000027","000124","000145","000153","00003C","000131","000149","000157","00016D","00012B","000147","000169","00003B","000167","000117","00014D"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare original images and alpha-masked clips
+        run: |
+          python3 -m pip install --quiet Pillow numpy
+          command -v ffmpeg || sudo apt-get install -y ffmpeg
+          python3 scripts/prepare_huawei_media.py "${{ matrix.model }}" media-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: media-${{ matrix.model }}
+          path: media-output/
+          if-no-files-found: error
+  publish:
+    needs: prepare
+    if: ${{ !cancelled() && github.ref == 'refs/heads/feature/popup-notification-noise-controls' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: media-*
+          merge-multiple: true
+          path: media-output
+      - name: Publish downloadable media only, not a stable app release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib,json
+          folder=pathlib.Path("media-output")
+          reports=[json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))]
+          (folder/"catalog.json").write_text(json.dumps(reports,indent=2))
+          print("Models:",len(reports),"color packs:",len(list(folder.glob("*.zip"))))
+          PY
+          shopt -s nullglob
+          packs=(media-output/*.zip)
+          test "${#packs[@]}" -gt 0
+          if ! gh release view huawei-media-v1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create huawei-media-v1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Optional Huawei media cache v1" --notes "Model-specific media, not an APK release. Original Huawei resources; converted alpha-masked clips only where verified."
+          fi
+          gh release upload huawei-media-v1 --repo "$GITHUB_REPOSITORY" --clobber "${packs[@]}" media-output/catalog.json

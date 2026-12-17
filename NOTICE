@@ -26,3 +26,5 @@ LibreBuds+ is independent and not endorsed by Huawei or any other manufacturer.
 FreeBuds 6i black product artwork: HUAWEI ©, used with permission as confirmed by the project owner. Images are third-party artwork, not relicensed as GPL. Source URLs and preparation steps are recorded in docs/FREEBUDS_6I_ARTWORK.md.
 
 FreeBuds 6i connection and detection animations and color-specific product logos: HUAWEI ©, used with permission confirmed by the project owner. Source: https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000153/ ; exact source archive hashes in scripts/import_huawei_6i_animations.py. Original frames converted using their alpha masks. Third-party artwork not relicensed under GPL.
+
+Huawei model-specific resource packs: HUAWEI ©, used with permission confirmed by the project owner. Original images, optional tutorial audio and alpha-masked animations from Huawei's public accessory resource catalog; not relicensed as GPL. Additional model/color packs cached on demand. No firmware or control protocol changes.

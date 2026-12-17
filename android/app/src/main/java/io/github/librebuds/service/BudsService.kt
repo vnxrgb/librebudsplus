@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.service
 
+import io.github.librebuds.media.HuaweiMedia
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationManager
@@ -77,7 +78,7 @@ class BudsService : Service() {
     private val batteryAlerts by lazy { BatteryAlerts(this) }
     private val notificationGate = PresentationGate<NotificationPresentation>()
     private val appearanceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == "accent_preset" || key == "amoled_black" || key == "show_off_mode") {
+        if (key == "accent_preset" || key == "amoled_black" || key == "show_off_mode" || key == "official_media_revision") {
             val state = LibreBudsApp.from(this).controller.state.value
             val content = notificationText(state)
             notificationGate.publish(notificationPresentation(state, content)) {
@@ -353,11 +354,12 @@ class BudsService : Service() {
         val modes: List<NoiseControlMode>,
         val selected: NoiseControlMode?,
         val accent: Int,
+        val artworkRevision: Long,
     )
 
     private fun notificationPresentation(state: BudsState, content: NotificationContent) =
         NotificationPresentation(content, state.linkedAddress(), state.profileId,
-            quickNoiseModes(this, state), NoiseControlMode.of(state.anc).takeIf { state.isConnected }, SurfacePalette(this).accent)
+            quickNoiseModes(this, state), NoiseControlMode.of(state.anc).takeIf { state.isConnected }, SurfacePalette(this).accent,HuaweiMedia.revisions.value)
 
     private fun noiseNotification(state: BudsState, content: NotificationContent, modes: List<NoiseControlMode>): RemoteViews {
         val selected = NoiseControlMode.of(state.anc)
@@ -396,6 +398,7 @@ class BudsService : Service() {
         val modes = quickNoiseModes(this, state)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_buds)
+            .setLargeIcon(HuaweiMedia.peek(state.profileId,HuaweiMedia.color(this,state.profileId,state.address)))
             .setColor(SurfacePalette(this).accent)
             .setContentTitle(content.title)
             .setContentText(NoiseControlMode.of(state.anc)?.takeIf { it in modes }?.let {

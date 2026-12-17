@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.popup
 
+import io.github.librebuds.media.HuaweiMedia
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
@@ -137,7 +138,7 @@ object PopupPresenter {
         if (!preferences.popupEnabled ||
             !connectionCardFallback(previous, state.link, isShowing(state.profileId))) return false
         val profile = LibreBudsApp.from(context).profile(state.profileId)
-        val model = PopupModel(state.name ?: profile.name, profile.art, state.battery.toUiBatteries(), true, profile.id)
+        val model = PopupModel(state.name ?: profile.name, profile.art, state.battery.toUiBatteries(), true, profile.id,HuaweiMedia.color(context,profile.id,state.address))
         val delivered = show(context, model, artFor(profile.id, profile.art), source = "connection")
         if (delivered) lastFallback = profile.id to System.currentTimeMillis()
         return delivered
@@ -149,7 +150,7 @@ object PopupPresenter {
         val state = app.controller.state.value
         val profile = app.profile(state.profileId)
         val model = if (state.isConnected) PopupModel(state.name ?: profile.name, profile.art,
-            state.battery.toUiBatteries(), true, profile.id) else demoPopupModel(app.registry) ?: return false
+            state.battery.toUiBatteries(), true, profile.id,HuaweiMedia.color(context,profile.id,state.address)) else demoPopupModel(app.registry) ?: return false
         return show(context, model, artFor(model.profileId, model.art), source = "preview")
     }
 
@@ -254,6 +255,7 @@ object PopupPresenter {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_buds)
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
+            .setLargeIcon(HuaweiMedia.peek(model.profileId,model.subModelId))
             .setContentTitle(model.title)
             .setContentText(batterySummary(model.batteries.toBatteryState()))
             .setContentIntent(open)

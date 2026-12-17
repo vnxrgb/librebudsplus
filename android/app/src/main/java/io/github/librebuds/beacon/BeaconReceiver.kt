@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.beacon
 
+import io.github.librebuds.media.HuaweiMedia
 import android.Manifest
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.BluetoothLeScanner
@@ -99,6 +100,14 @@ class BeaconReceiver : BroadcastReceiver() {
         for (line in decisionLogLines(verdicts, lastLogged)) {
             Log.i(TAG, line)
             app.eventLog.record(TAG, line)
+        }
+        // Only an unambiguous address match can persist a colour for a paired device.
+        val controller = app.controller.state.value
+        val address = controller.address
+        if (address != null) verdicts.firstOrNull { v -> v.sighting.address.equals(address,true) && v.profile?.id == controller.profileId && v.sighting.beacon.subModelId != null }?.let { v ->
+            val id = v.sighting.beacon.subModelId!! and 0xFF
+            HuaweiMedia.recordColor(context,controller.profileId,address,id)
+            HuaweiMedia.request(context,controller.profileId,id)
         }
         val shows = mutableListOf<Pair<PopupModel, PopupArt>>()
         for (verdict in verdicts) {

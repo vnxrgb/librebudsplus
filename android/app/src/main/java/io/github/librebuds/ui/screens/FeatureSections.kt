@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.ui.screens
 
+import io.github.librebuds.ui.components.OfficialArtwork
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -365,7 +366,7 @@ private fun CustomEqualizerEditor(preset: CustomPreset, existing: Boolean, onCha
  * earbuds out first. Leaving the screen stops any side still ringing.
  */
 @Composable
-internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRing: (Side, Boolean) -> Unit) {
+internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRing: (Side, Boolean) -> Unit, profileId: String? = null, address: String? = null) {
     val currentRinging by rememberUpdatedState(ringing)
     val ring by rememberUpdatedState(onRing)
     DisposableEffect(Unit) {
@@ -399,6 +400,7 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
                             style = MaterialTheme.typography.labelMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        OfficialArtwork(profileId,address,if (side == Side.LEFT) "find_left.png" else "find_right.png",null,Modifier.size(70.dp))
                         if (active) {
                             FilledTonalButton(
                                 onClick = { onRing(side, false) },

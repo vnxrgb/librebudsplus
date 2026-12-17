@@ -1,6 +1,8 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.ui.screens
 
+import io.github.librebuds.ui.components.OfficialArtwork
+import io.github.librebuds.media.HuaweiMedia
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -135,7 +137,7 @@ fun DeviceScreen(
     var selectedPage by rememberSaveable(pair.address) { mutableIntStateOf(0) }
     val address = pair.address
     // Again once the phone has the pair: picked while still in its case, it then becomes the service's choice.
-    LaunchedEffect(address, pair.connected) { onShown() }
+    LaunchedEffect(address, pair.connected) { onShown(); HuaweiMedia.request(context,pair.profileId,HuaweiMedia.color(context,pair.profileId,address)) }
     val current = address.equals(ui.state.address, ignoreCase = true)
     val notice = linkNotice(current, pair.connected, ui.state.link)
 
@@ -199,15 +201,15 @@ fun DeviceScreen(
                                 Text(stringResource(if (ui.state.isConnected) R.string.buds_connected else R.string.not_connected),
                                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            if (!ProductArt.useTextOnlyBatteryArt(pair.profileId)) {
+                            if (!ProductArt.useTextOnlyBatteryArt(pair.profileId) || pair.profileId in HuaweiMedia.models) {
                                 Box(Modifier.fillMaxWidth().height(122.dp)
                                     .clip(RoundedCornerShape(26.dp))
                                     .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), Color.Transparent))),
                                     contentAlignment = Alignment.Center) {
-                                    Image(painterResource(ProductArt.hero(pair.art, pair.profileId)), null, Modifier.size(150.dp))
+                                    OfficialArtwork(pair.profileId, address, "product.png", ProductArt.hero(pair.art, pair.profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(pair.profileId) }, Modifier.size(150.dp))
                                 }
                             }
-                            if (batteries.isNotEmpty()) BatteryView(batteries, pair.art, pair.profileId)
+                            if (batteries.isNotEmpty()) BatteryView(batteries, pair.art, pair.profileId, address)
                         }
                     }
                     if (ui.state.isConnected && "anc" in ui.state.capabilities) {
@@ -246,7 +248,7 @@ fun DeviceScreen(
                 1, 2 -> {
                     if (ui.state.isConnected) {
                         DeviceSettingsSections(
-                            settings, audioOnly = page == 1, productShape = pair.art, profileId = pair.profileId, onChange = settingsViewModel::apply,
+                            settings, audioOnly = page == 1, productShape = pair.art, profileId = pair.profileId, address = address, onChange = settingsViewModel::apply,
                             onOpenMultipoint = onOpenMultipoint, onRing = settingsViewModel::ring
                         )
                         settings.error?.let { error ->

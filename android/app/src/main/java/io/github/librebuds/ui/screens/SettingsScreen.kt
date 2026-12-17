@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.ui.screens
 
+import io.github.librebuds.media.HuaweiMedia
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
@@ -171,7 +172,9 @@ fun SettingsScreen(
             }
             if (category == 2 || category == 3) EverydayPreferences(popupEnabled, onPopupEnabledChange, overlay, batteryOnly = category == 3)
             if (category == 4) {
+            var officialMedia by remember { mutableStateOf(HuaweiMedia.enabled(context)) }
             StyledList {
+                StyledToggle(label = stringResource(R.string.huawei_media),description = stringResource(R.string.huawei_media_desc),checked = officialMedia,onCheckedChange = { officialMedia = it; HuaweiMedia.setEnabled(context,it) })
                 StyledToggle(
                     label = stringResource(R.string.show_off_mode),
                     checked = showOffMode,

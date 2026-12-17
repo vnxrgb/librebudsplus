@@ -10,6 +10,8 @@
     android:orientation="horizontal"
     android:padding="12dp">
 
+    <ImageView android:id="@+id/widget_product" android:layout_width="42dp" android:layout_height="42dp" android:scaleType="fitCenter" android:visibility="gone" android:importantForAccessibility="no"/>
+
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"

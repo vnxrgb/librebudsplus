@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.popup
 
+import io.github.librebuds.media.HuaweiMedia
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.ImageDecoder
@@ -27,17 +28,18 @@ internal fun huawei6iColor(subModelId: Int?): String = when (subModelId) {
 /** Original Huawei frames decoded as animated WebP. No GPU model, audio focus or runtime network.
  * State changes cancel old decode jobs; the native drawable stops when the popup closes.
  */
-internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout) {
+internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout, private val profile: String, private val fallback: Int) {
     private val handler = Handler(Looper.getMainLooper())
     private val image = ImageView(context).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        setImageResource(R.drawable.hero_freebuds_6i)
+        setImageResource(fallback)
     }
     private var generation = 0
     private var job: Future<*>? = null
     private var closed = false
     private var color: String? = null
+    private var subModel: Int? = null
     private var connectedState: Boolean? = null
     private var playing: AnimatedImageDrawable? = null
 
@@ -47,7 +49,9 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
 
     fun show(connected: Boolean, subModelId: Int?) {
         if (closed) return
-        val nextColor = huawei6iColor(subModelId)
+        val nextColor = HuaweiMedia.colorCode(profile,subModelId)
+        subModel = subModelId
+        HuaweiMedia.request(context,profile,subModelId)
         if (connectedState == connected && color == nextColor) return
         connectedState = connected
         color = nextColor
@@ -64,7 +68,7 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
     private fun load(token: Int, color: String, state: String, repeat: Boolean) {
         val suffix = if (repeat) "_repeat" else ""
         job = worker.submit {
-            val drawable = decode("huawei6i/$color/$state$suffix.webp")
+            val drawable = HuaweiMedia.drawable(context,profile,subModel,"$state$suffix.webp")
             handler.post {
                 if (closed || token != generation) return@post
                 if (drawable == null) {
@@ -93,11 +97,11 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
 
     private fun loadStatic(token: Int, color: String) {
         job = worker.submit {
-            val drawable = decode("huawei6i/$color/product.png")
+            val drawable = HuaweiMedia.drawable(context,profile,subModel,"product.png")
             handler.post {
                 if (closed || token != generation) return@post
                 if (drawable != null) image.setImageDrawable(drawable)
-                else image.setImageResource(R.drawable.hero_freebuds_6i)
+                else image.setImageResource(fallback)
             }
         }
     }

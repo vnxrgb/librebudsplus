@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.widget
 
+import io.github.librebuds.media.HuaweiMedia
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -28,7 +29,7 @@ class WidgetUpdater(
     private val tileGate = PresentationGate<io.github.librebuds.qs.TileModel>()
 
     private val appearanceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == "accent_preset" || key == "show_off_mode") scope.launch { runCatching { push(repository.state.value) } }
+        if (key == "accent_preset" || key == "show_off_mode" || key == "official_media_revision") scope.launch { runCatching { push(repository.state.value) } }
     }
 
     fun start() {
@@ -43,7 +44,7 @@ class WidgetUpdater(
 
     private fun push(state: BudsState) {
         val battery = state.battery.takeIf { state.isConnected }
-        val batteryKey = listOf(battery?.left, battery?.right, battery?.case,
+        val batteryKey = listOf(state.profileId,HuaweiMedia.revisions.value,battery?.left, battery?.right, battery?.case,
             battery?.leftCharging, battery?.rightCharging, battery?.caseCharging)
         batteryGate.publish(batteryKey) {
             val manager = AppWidgetManager.getInstance(context)

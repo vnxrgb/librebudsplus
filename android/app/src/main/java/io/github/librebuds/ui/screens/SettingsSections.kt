@@ -1,6 +1,9 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.ui.screens
 
+import io.github.librebuds.ui.components.OfficialArtwork
+import io.github.librebuds.ui.components.OfficialAudioSamples
+import io.github.librebuds.media.HuaweiMedia
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -87,6 +90,7 @@ fun DeviceSettingsSections(
     audioOnly: Boolean = true,
     productShape: String = "generic",
     profileId: String? = null,
+    address: String? = null,
 ) {
     val model = ui.model
     var request by remember { mutableStateOf<PickerRequest?>(null) }
@@ -191,7 +195,7 @@ fun DeviceSettingsSections(
                 Surface(shape = RoundedCornerShape(26.dp), color = if (side == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.weight(1f).clickable { side = index }) {
                     Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (!ProductArt.useTextOnlyBatteryArt(profileId)) Image(painterResource(ProductArt.bud(index == 0, productShape, profileId)), null, Modifier.size(78.dp))
+                        OfficialArtwork(profileId,address,if (index == 0) "left.png" else "right.png",ProductArt.bud(index == 0, productShape, profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(profileId) },Modifier.size(78.dp))
                         Text(stringResource(label), color = if (side == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                     }
                 }
@@ -220,6 +224,22 @@ fun DeviceSettingsSections(
             }
         }
     }
+    if (model.gestures.isNotEmpty() && profileId in HuaweiMedia.models) {
+        var guide by remember { mutableStateOf<Gesture?>(null) }
+        OutlinedButton(onClick = { guide = model.gestures.first().gesture }) { Text(stringResource(R.string.huawei_gesture_guide)) }
+        if (guide != null) {
+            StyledBottomSheet(visible = true,onDismiss = { guide = null },backdrop = rememberLayerBackdrop()) { _, _ ->
+                Column(Modifier.padding(16.dp).windowInsetsPadding(WindowInsets.navigationBars),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        model.gestures.map { it.gesture }.distinct().forEach { g -> FilterChip(selected = guide == g,onClick = { guide = g },label = { Text(stringResource(g.nameRes())) }) }
+                    }
+                    val asset = when(guide) { Gesture.DOUBLE_TAP -> "double.png"; Gesture.TRIPLE_TAP -> "triple.png"; Gesture.LONG_PRESS,Gesture.NOISE_CYCLE -> "hold.png"; Gesture.SWIPE -> "swipe.png"; else -> "left.png" }
+                    OfficialArtwork(profileId,address,asset,ProductArt.hero(productShape,profileId),Modifier.fillMaxWidth().height(180.dp))
+                    OfficialAudioSamples(profileId,address)
+                }
+            }
+        }
+    }
     PinchSection(model, note("pinch"), open, onChange)
     HeadControlSection(model, note("headControl"), open, onChange)
     val wearExtras = model.earTip != null || Feature.DROP_DETECTION in model.switches || model.restReminder != null
@@ -235,7 +255,13 @@ fun DeviceSettingsSections(
             WearExtraRows(model, open, onChange)
         }
     }
-    model.findEarbuds?.let { ringing -> FindEarbudsSection(ringing, note("findEarbuds"), onRing) }
+    if (model.earTip != null && profileId in HuaweiMedia.models) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.Center) {
+            OfficialArtwork(profileId,address,"fit_left.png",null,Modifier.size(80.dp))
+            OfficialArtwork(profileId,address,"fit_right.png",null,Modifier.size(80.dp))
+        }
+    }
+    model.findEarbuds?.let { ringing -> FindEarbudsSection(ringing, note("findEarbuds"), onRing, profileId,address) }
     model.multipointEnabled?.let { enabled ->
         StyledList(title = stringResource(R.string.section_multipoint), description = note("multipoint")) {
             StyledListItem(

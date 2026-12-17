@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.ui.screens
 
+import io.github.librebuds.ui.components.OfficialArtwork
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -102,7 +103,7 @@ fun HomeScreen(pairs: List<PairRow>, permissionMissing: Boolean, onOpen: (PairRo
                                 description = pairDescriptionText(pair.model ?: stringResource(R.string.unknown_model), pair.battery),
                                 orientation = ListItemOrientation.Vertical,
                                 contentAlpha = if (pair.greyed) GREYED_ROW_ALPHA else 1f,
-                                leadingContent = { ProductThumbnail(pair.art, pair.profileId) },
+                                leadingContent = { ProductThumbnail(pair.art, pair.profileId, pair.address) },
                                 onClick = { onOpen(pair) }
                             )
                         }
@@ -134,7 +135,7 @@ internal fun openBluetoothSettings(context: Context) {
  * near-white card behind it in light theme too.
  */
 @Composable
-private fun ProductThumbnail(art: String, profileId: String? = null) {
+private fun ProductThumbnail(art: String, profileId: String? = null, address: String? = null) {
     val dark = isSystemInDarkTheme()
     val tile = if (dark) Color(0xFF24272E) else Color(0xFFE4EAF4)
     val outline = if (dark) Color(0x33FFFFFF) else Color(0x4D000000)
@@ -146,8 +147,7 @@ private fun ProductThumbnail(art: String, profileId: String? = null) {
             .border(1.dp, outline, shape),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(ProductArt.thumbnail(art, profileId)),
+        OfficialArtwork(profileId, address, "product.png", ProductArt.thumbnail(art, profileId),
             contentDescription = null,
             modifier = Modifier.size(58.dp),
             colorFilter = if (profileId?.startsWith("pairfree-") == true) ColorFilter.tint(MaterialTheme.colorScheme.onSurface) else null

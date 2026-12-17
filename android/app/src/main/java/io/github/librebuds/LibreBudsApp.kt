@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds
 
+import io.github.librebuds.media.HuaweiMedia
 import android.app.Application
 import android.bluetooth.BluetoothManager
 import android.content.Context
@@ -88,6 +89,11 @@ class LibreBudsApp : Application() {
         val preferences = AppPreferences(this)
         repository = if (BuildConfig.DEBUG && preferences.demoMode) DemoBudsRepository() else controller
         WidgetUpdater(this, repository, appScope).start()
+        appScope.launch {
+            repository.state.map { Triple(it.profileId,it.address,it.isConnected) }.distinctUntilChanged().collect { (profile,address,connected) ->
+                if (connected) HuaweiMedia.request(this@LibreBudsApp,profile,HuaweiMedia.color(this@LibreBudsApp,profile,address))
+            }
+        }
         keepAudioConnectionsFresh()
         // A no-op when already registered in this boot; false without BLUETOOTH_SCAN or with Bluetooth off.
         BeaconScanner.ensureStarted(this)
