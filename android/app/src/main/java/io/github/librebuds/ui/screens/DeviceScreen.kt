@@ -29,6 +29,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -139,6 +143,8 @@ fun DeviceScreen(
     // Again once the phone has the pair: picked while still in its case, it then becomes the service's choice.
     LaunchedEffect(address, pair.connected) { onShown(); HuaweiMedia.request(context,pair.profileId,HuaweiMedia.color(context,pair.profileId,address)) }
     val current = address.equals(ui.state.address, ignoreCase = true)
+    val mediaRevision by HuaweiMedia.revisions.collectAsState()
+    val mediaColor = remember(address,pair.profileId,mediaRevision) { HuaweiMedia.color(context,pair.profileId,address) }
     val notice = linkNotice(current, pair.connected, ui.state.link)
 
     StyledScaffold(
@@ -206,10 +212,24 @@ fun DeviceScreen(
                                     .clip(RoundedCornerShape(26.dp))
                                     .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), Color.Transparent))),
                                     contentAlignment = Alignment.Center) {
-                                    OfficialArtwork(pair.profileId, address, "product.png", ProductArt.hero(pair.art, pair.profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(pair.profileId) }, Modifier.size(150.dp))
+                                    OfficialArtwork(pair.profileId, address, if (context.resources.configuration.smallestScreenWidthDp >= 600) "tablet.png" else "product.png", ProductArt.hero(pair.art, pair.profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(pair.profileId) }, Modifier.size(150.dp))
                                 }
                             }
                             if (batteries.isNotEmpty()) BatteryView(batteries, pair.art, pair.profileId, address)
+                            val profile = pair.profileId
+                            if (profile != null && profile in HuaweiMedia.models) {
+                                val choices = remember(profile,mediaRevision) { HuaweiMedia.colors(context,profile) }
+                                if (choices.isNotEmpty()) {
+                                    Text(stringResource(R.string.huawei_color),style = MaterialTheme.typography.labelSmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        FilterChip(selected = !HuaweiMedia.manual(context,profile,address),onClick = { HuaweiMedia.chooseColor(context,profile,address,null) },label = { Text(stringResource(R.string.huawei_color_auto)) })
+                                        choices.forEach { id ->
+                                            val label = if(profile=="freebuds-6i") when(id) { 1 -> stringResource(R.string.huawei_color_white); 2 -> stringResource(R.string.huawei_color_black); 7 -> stringResource(R.string.huawei_color_purple); else -> "%02X".format(id) } else "%02X".format(id)
+                                            FilterChip(selected = HuaweiMedia.manual(context,profile,address) && mediaColor==id,onClick = { HuaweiMedia.chooseColor(context,profile,address,id) },label = { Text(label) })
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     if (ui.state.isConnected && "anc" in ui.state.capabilities) {

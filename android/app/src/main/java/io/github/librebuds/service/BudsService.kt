@@ -398,7 +398,7 @@ class BudsService : Service() {
         val modes = quickNoiseModes(this, state)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_buds)
-            .setLargeIcon(HuaweiMedia.peek(state.profileId,HuaweiMedia.color(this,state.profileId,state.address)))
+            .setLargeIcon(HuaweiMedia.peek(state.profileId,HuaweiMedia.color(this,state.profileId,state.address),"media.png") ?: HuaweiMedia.peek(state.profileId,HuaweiMedia.color(this,state.profileId,state.address)))
             .setColor(SurfacePalette(this).accent)
             .setContentTitle(content.title)
             .setContentText(NoiseControlMode.of(state.anc)?.takeIf { it in modes }?.let {

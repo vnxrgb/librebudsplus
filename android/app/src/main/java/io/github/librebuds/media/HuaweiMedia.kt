@@ -47,9 +47,9 @@ object HuaweiMedia {
     private val worker = Executors.newSingleThreadExecutor { Thread(it,"huawei-media").apply { isDaemon = true } }
     private val busy = mutableSetOf<String>()
     private val attempts = mutableMapOf<String,Long>()
-    private val memory = object : LruCache<String,Bitmap>(8*1024*1024) {
+    private val memory by lazy { object : LruCache<String,Bitmap>(8*1024*1024) {
         override fun sizeOf(key: String,value: Bitmap): Int = value.allocationByteCount
-    }
+    } }
     private val version = MutableStateFlow(0L)
     val revisions = version.asStateFlow()
     private fun prefs(c: Context) = c.getSharedPreferences("settings",Context.MODE_PRIVATE)
@@ -57,14 +57,22 @@ object HuaweiMedia {
     fun enabled(c: Context) = prefs(c).getBoolean("official_media",true)
     fun setEnabled(c: Context,v: Boolean) { prefs(c).edit { putBoolean("official_media",v) }; changed(c) }
     private fun colorKey(profile: String,address: String) = "huawei_color_${profile}_${address.uppercase()}"
+    private fun manualKey(profile: String,address: String) = colorKey(profile,address)+"_manual"
+    fun manual(c: Context,profile: String,address: String): Boolean = prefs(c).contains(manualKey(profile,address))
+    fun chooseColor(c: Context,profile: String,address: String,id: Int?) {
+        prefs(c).edit { if(id==null) remove(manualKey(profile,address)) else putInt(manualKey(profile,address),id) }
+        changed(c); request(c,profile,color(c,profile,address))
+    }
     fun color(c: Context,profile: String?,address: String?): Int? =
-        if (profile == null || address == null) null else prefs(c).getInt(colorKey(profile,address),-1).takeIf { it in 0..255 }
+        if (profile == null || address == null) null else prefs(c).getInt(manualKey(profile,address),prefs(c).getInt(colorKey(profile,address),-1)).takeIf { it in 0..255 }
     fun recordColor(c: Context,profile: String,address: String,id: Int) {
-        if (profile !in models || id !in 0..255 || color(c,profile,address)==id) return
+        if (profile !in models || id !in 0..255 || prefs(c).getInt(colorKey(profile,address),-1)==id) return
         prefs(c).edit { putInt(colorKey(profile,address),id) }; changed(c)
     }
-    fun colorCode(profile: String?,id: Int?): String = if (id != null && id in 0..255) "%02X".format(java.util.Locale.ROOT,id)
+    fun colorCode(profile: String?,id: Int?): String = if (id != null && id in 0..255 && (profile!="freebuds-6i" || id in setOf(1,2,7))) "%02X".format(java.util.Locale.ROOT,id)
         else if (profile=="freebuds-6i") "02" else "default"
+    fun colors(c: Context,profile: String): List<Int> = if(profile=="freebuds-6i") listOf(1,2,7) else
+        prefs(c).getString("huawei_colors_$profile","").orEmpty().split(",").mapNotNull { it.toIntOrNull(16) }
     private fun changed(c: Context) {
         synchronized(this) { version.value = version.value+1 }
         prefs(c).edit { putLong("official_media_revision",System.nanoTime()) }
@@ -124,7 +132,7 @@ object HuaweiMedia {
             try { if(enabled(c)) fetch(c,profile,code) }
             catch(e: Exception) { android.util.Log.d("HuaweiMedia","Pack unavailable for $k: ${e.javaClass.simpleName}") }
             finally {
-                listOf("product.png","media.png","left.png","right.png").forEach { bitmap(c,profile,id,it,128) }
+                listOf("product.png","media.png","left.png","right.png","bar.png").forEach { bitmap(c,profile,id,it,128) }
                 changed(c); synchronized(busy) { busy.remove(k) }
             }
         }
@@ -139,6 +147,8 @@ object HuaweiMedia {
         val manifest=JSONObject(readUrl("$CDN$model/$model.json",1_000_000).toString(Charsets.UTF_8).trimStart('\uFEFF'))
         if(!manifest.optString("modelId").equals(model,true)) return
         val resources=manifest.optJSONObject("resourceMap") ?: return
+        val colors=resources.keys().asSequence().filter { it.matches(Regex("[0-9A-Fa-f]{2}")) }.map { it.uppercase() }.toList()
+        prefs(c).edit { putString("huawei_colors_$profile",colors.joinToString(",")) }
         val code=if(requested=="default") manifest.optString("defaultSubModelId").uppercase() else requested
         if(!code.matches(Regex("[0-9A-F]{2}"))) return
         val resourceKey=resources.keys().asSequence().firstOrNull { it.equals(code,true) } ?: return
@@ -149,12 +159,12 @@ object HuaweiMedia {
         try {
             val converted=runCatching {
                 extract(readUrl("$CONVERTED${model}_$code.zip",MAX_PACK),temp,true)
-                File(temp,"product.png").isFile && File(temp,"connected.webp").isFile
+                File(temp,"product.png").isFile
             }.getOrDefault(false)
             if(!converted) { temp.deleteRecursively(); temp.mkdirs(); extract(readUrl("$CDN$model/$pack",MAX_PACK),temp,false) }
             if(!File(temp,"product.png").isFile) return
             File(temp,"complete").writeText("1")
-            if(converted) File(temp,"animated").writeText("1")
+            if(converted && File(temp,"connected.webp").isFile) File(temp,"animated").writeText("1")
             dest.deleteRecursively(); check(temp.renameTo(dest))
             if(requested=="default") File(base,"$model-default").writeText(code)
             memory.evictAll(); dest.setLastModified(System.currentTimeMillis())

@@ -25,7 +25,7 @@ fun OfficialArtwork(profile: String?,address: String?,name: String,fallback: Int
     val revision by HuaweiMedia.revisions.collectAsState()
     val color=remember(profile,address,revision) { HuaweiMedia.color(c,profile,address) }
     val bitmap by produceState<android.graphics.Bitmap?>(null,profile,color,name,revision) {
-        value=withContext(Dispatchers.IO) { HuaweiMedia.bitmap(c,profile,color,name) }
+        value=withContext(Dispatchers.IO) { HuaweiMedia.bitmap(c,profile,color,name) ?: if(name=="tablet.png" || name=="media.png" || name=="bar.png") HuaweiMedia.bitmap(c,profile,color,"product.png") else null }
     }
     if(bitmap!=null) Image(bitmap!!.asImageBitmap(),contentDescription,modifier,alpha=alpha,contentScale=ContentScale.Fit)
     else if(fallback!=null) Image(painterResource(fallback),contentDescription,modifier,alpha=alpha,contentScale=ContentScale.Fit,colorFilter=colorFilter)

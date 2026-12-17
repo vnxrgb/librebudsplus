@@ -6,4 +6,9 @@
     <string name="huawei_audio_b">Play sample B</string>
     <string name="huawei_audio_detect">Play detection sample</string>
     <string name="huawei_audio_stop">Stop sample</string>
+    <string name="huawei_color">Earbud color</string>
+    <string name="huawei_color_auto">Auto</string>
+    <string name="huawei_color_white">White</string>
+    <string name="huawei_color_black">Black</string>
+    <string name="huawei_color_purple">Purple</string>
 </resources>

@@ -42,9 +42,19 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
     private var subModel: Int? = null
     private var connectedState: Boolean? = null
     private var playing: AnimatedImageDrawable? = null
+    private val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "official_media_revision" && !closed && playing == null) {
+            val token = generation
+            val state = connectedState ?: return@OnSharedPreferenceChangeListener
+            val c = color ?: return@OnSharedPreferenceChangeListener
+            job?.cancel(true)
+            if (ValueAnimator.areAnimatorsEnabled()) load(token,c,if(state) "connected" else "detect",false) else loadStatic(token,c)
+        }
+    }
 
     init {
         slot.addView(image, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        context.getSharedPreferences("settings",Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(listener)
     }
 
     fun show(connected: Boolean, subModelId: Int?) {
@@ -67,8 +77,9 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
 
     private fun load(token: Int, color: String, state: String, repeat: Boolean) {
         val suffix = if (repeat) "_repeat" else ""
+        val id = subModel
         job = worker.submit {
-            val drawable = HuaweiMedia.drawable(context,profile,subModel,"$state$suffix.webp")
+            val drawable = HuaweiMedia.drawable(context,profile,id,"$state$suffix.webp")
             handler.post {
                 if (closed || token != generation) return@post
                 if (drawable == null) {
@@ -96,8 +107,9 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
     }
 
     private fun loadStatic(token: Int, color: String) {
+        val id = subModel
         job = worker.submit {
-            val drawable = HuaweiMedia.drawable(context,profile,subModel,"product.png")
+            val drawable = HuaweiMedia.drawable(context,profile,id,"product.png")
             handler.post {
                 if (closed || token != generation) return@post
                 if (drawable != null) image.setImageDrawable(drawable)
@@ -118,6 +130,7 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
 
     fun close() {
         closed = true
+        context.getSharedPreferences("settings",Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(listener)
         generation++
         job?.cancel(true)
         job = null
