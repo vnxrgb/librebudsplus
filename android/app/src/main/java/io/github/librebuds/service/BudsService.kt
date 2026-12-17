@@ -20,6 +20,8 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -51,6 +53,9 @@ import io.github.librebuds.state.PairHistory
 import io.github.librebuds.state.PresentationGate
 import io.github.librebuds.state.batterySummary
 import io.github.librebuds.ui.components.ProductArt
+import io.github.librebuds.ui.model.NoiseControlMode
+import io.github.librebuds.ui.model.quickNoiseButtons
+import io.github.librebuds.ui.model.quickNoiseModes
 import io.github.librebuds.ui.model.Battery
 import io.github.librebuds.ui.model.toUiBatteries
 import kotlinx.coroutines.Job
@@ -73,7 +78,7 @@ class BudsService : Service() {
     private val scope = MainScope()
     private var collector: Job? = null
     private val planner = AutoConnectPlanner()
-    private val notificationGate = PresentationGate<Pair<NotificationContent, String?>>()
+    private val notificationGate = PresentationGate<NotificationPresentation>()
     private val islandGate = PresentationGate<Pair<IslandWindow, List<Battery>>>()
 
     // The latest connect launched by this service and the address it is for.
@@ -158,7 +163,7 @@ class BudsService : Service() {
     private fun enterForeground(state: BudsState): Boolean = try {
         val content = notificationText(state)
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(state, content), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        notificationGate.remember(content to state.linkedAddress())
+        notificationGate.remember(notificationPresentation(state, content))
         true
     } catch (e: ForegroundServiceStartNotAllowedException) {
         Log.w(TAG, "Not allowed to start the connection service now", e)
@@ -286,7 +291,7 @@ class BudsService : Service() {
                 }
                 // Settings, timestamps and unrelated reports do not change the notification.
                 val content = notificationText(state)
-                notificationGate.publish(content to state.linkedAddress()) {
+                notificationGate.publish(notificationPresentation(state, content)) {
                     manager.notify(NOTIFICATION_ID, notification(state, content))
                 }
                 // A link that just ended may leave another connected pair to switch to.
@@ -377,6 +382,38 @@ class BudsService : Service() {
             waiting = getString(R.string.notification_waiting),
         )
 
+    private data class NotificationPresentation(
+        val content: NotificationContent,
+        val address: String?,
+        val profileId: String,
+        val modes: List<NoiseControlMode>,
+        val selected: NoiseControlMode?,
+    )
+
+    private fun notificationPresentation(state: BudsState, content: NotificationContent) =
+        NotificationPresentation(content, state.linkedAddress(), state.profileId,
+            quickNoiseModes(this, state), NoiseControlMode.of(state.anc).takeIf { state.isConnected })
+
+    private fun noiseNotification(state: BudsState, content: NotificationContent, modes: List<NoiseControlMode>): RemoteViews {
+        val selected = NoiseControlMode.of(state.anc)
+        return RemoteViews(packageName, R.layout.notification_noise_controls).apply {
+            setTextViewText(R.id.quick_notification_title, content.title)
+            setTextViewText(R.id.quick_notification_text, content.text)
+            quickNoiseButtons.forEach { button ->
+                val visible = button.mode in modes
+                setViewVisibility(button.container, if (visible) View.VISIBLE else View.GONE)
+                if (visible) {
+                    val active = button.mode == selected
+                    val color = getColor(if (active) R.color.widget_on_accent else R.color.widget_text)
+                    setInt(button.container, "setBackgroundResource", if (active) R.drawable.quick_noise_selected else 0)
+                    setInt(button.icon, "setColorFilter", color)
+                    setTextColor(button.label, color)
+                    setOnClickPendingIntent(button.container, NoiseControlReceiver.intent(this@BudsService, state, button.mode.anc))
+                }
+            }
+        }
+    }
+
     private fun notification(state: BudsState, content: NotificationContent): Notification {
         val open = PendingIntent.getActivity(
             this, 0,
@@ -393,13 +430,22 @@ class BudsService : Service() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val modes = quickNoiseModes(this, state)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_buds)
             .setColor(ContextCompat.getColor(this, R.color.notification_accent))
             .setContentTitle(content.title)
             .setContentText(content.text)
             .setContentIntent(open)
-            .addAction(0, getString(R.string.notification_hide), hide)
+            .apply {
+                if (modes.isNotEmpty()) {
+                    setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                    setCustomBigContentView(noiseNotification(state, content, modes))
+                    setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                } else {
+                    addAction(0, getString(R.string.notification_hide), hide)
+                }
+            }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

@@ -46,6 +46,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.get
 import io.github.librebuds.LibreBudsApp
@@ -53,12 +54,17 @@ import io.github.librebuds.R
 import io.github.librebuds.ui.model.Battery
 import io.github.librebuds.ui.model.BatteryComponent
 import io.github.librebuds.ui.model.BatteryStatus
+import io.github.librebuds.state.BudsState
+import io.github.librebuds.ui.model.NoiseControlMode
+import io.github.librebuds.ui.model.quickNoiseButtons
+import io.github.librebuds.ui.model.quickNoiseModes
+import io.github.librebuds.ui.model.matchesNoiseTarget
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
  * The case-open popup: a card at the bottom of the screen with the model name, its artwork and the
- * left/right/case battery. It only shows information; it never connects to or takes over the earbuds.
+ * left/right/case battery and noise controls for an existing connection. It never connects to or takes over the earbuds.
  * All calls must come from the main thread.
  */
 @SuppressLint("InflateParams", "ClickableViewAccessibility")
@@ -75,6 +81,7 @@ class PopupWindow(
     private var stateCollector: Job? = null
     private var model: PopupModel? = null
     private var clip: ClipPlayer? = null
+    private var switchingMode = false
 
     override val isOpen: Boolean
         get() = mView.parent != null && !isClosing
@@ -151,6 +158,7 @@ class PopupWindow(
                 showStatus(model.connected)
                 showBatteries(model.batteries)
                 showArt(art)
+                mView.findViewById<View>(R.id.quick_noise_row).visibility = View.GONE
 
                 // Off screen until the slide-in starts, so the first frame never shows the card in place.
                 mView.translationY = mView.resources.displayMetrics.heightPixels.toFloat()
@@ -160,8 +168,7 @@ class PopupWindow(
 
                 collectState()
 
-                autoCloseRunnable = Runnable { close() }
-                autoCloseHandler.postDelayed(autoCloseRunnable!!, POPUP_AUTO_CLOSE_MILLIS)
+                restartAutoClose()
                 return true
             }
             return false
@@ -217,6 +224,55 @@ class PopupWindow(
         stateCollector = app.appScope.launch {
             app.repository.state.collect { state ->
                 model?.let { update(it.withState(state)) }
+                renderNoiseControls(state)
+            }
+        }
+    }
+
+    private fun restartAutoClose() {
+        autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
+        autoCloseRunnable = Runnable { close() }
+        autoCloseHandler.postDelayed(autoCloseRunnable!!, POPUP_AUTO_CLOSE_MILLIS)
+    }
+
+    private fun renderNoiseControls(state: BudsState) {
+        if (!isOpen) return
+        val row = mView.findViewById<View>(R.id.quick_noise_row)
+        val modes = quickNoiseModes(context, state).takeIf { model?.profileId == state.profileId }.orEmpty()
+        row.visibility = if (modes.isEmpty()) View.GONE else View.VISIBLE
+        if (modes.isEmpty()) return
+        val selected = NoiseControlMode.of(state.anc)
+        val app = LibreBudsApp.from(context)
+        quickNoiseButtons.forEach { button ->
+            val target = mView.findViewById<LinearLayout>(button.container)
+            target.visibility = if (button.mode in modes) View.VISIBLE else View.GONE
+            val active = selected == button.mode
+            target.isSelected = active
+            target.setBackgroundResource(if (active) R.drawable.quick_noise_selected else 0)
+            val color = context.getColor(if (active) R.color.widget_on_accent else R.color.popup_text)
+            target.findViewById<ImageView>(button.icon).setColorFilter(color)
+            target.findViewById<TextView>(button.label).setTextColor(color)
+            target.isEnabled = !switchingMode
+            target.setOnClickListener {
+                if (switchingMode || !matchesNoiseTarget(app.repository.state.value, state.address, state.profileId)) return@setOnClickListener
+                restartAutoClose()
+                if (active) return@setOnClickListener
+                switchingMode = true
+                autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
+                renderNoiseControls(app.repository.state.value)
+                app.appScope.launch {
+                    try {
+                        if (matchesNoiseTarget(app.repository.state.value, state.address, state.profileId)) {
+                            app.repository.setAnc(button.mode.anc).onFailure { Log.w("PopupWindow", "Noise control command failed", it) }
+                        }
+                    } finally {
+                        switchingMode = false
+                        if (isOpen) {
+                            renderNoiseControls(app.repository.state.value)
+                            restartAutoClose()
+                        }
+                    }
+                }
             }
         }
     }
