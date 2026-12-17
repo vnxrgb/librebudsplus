@@ -311,7 +311,7 @@ class PopupWindow(
         }
         slot.visibility = View.VISIBLE
         if (model.profileId in HuaweiMedia.models) {
-            slot.layoutParams = slot.layoutParams.apply { height = (144 * context.resources.displayMetrics.density).toInt() }
+            slot.layoutParams = slot.layoutParams.apply { height = (124 * context.resources.displayMetrics.density).toInt() }
             officialArt = Huawei6iAnimation(context, slot,model.profileId,ProductArt.hero(model.art,model.profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(model.profileId) } ?: android.R.color.transparent)
             return
         }

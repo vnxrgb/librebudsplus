@@ -48,7 +48,7 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
             val state = connectedState ?: return@OnSharedPreferenceChangeListener
             val c = color ?: return@OnSharedPreferenceChangeListener
             job?.cancel(true)
-            if (ValueAnimator.areAnimatorsEnabled()) load(token,c,if(state) "connected" else "detect",false) else loadStatic(token,c)
+            if (ValueAnimator.areAnimatorsEnabled()) load(token,c,if(state) "connected" else "detect",true) else loadStatic(token,c)
         }
     }
 
@@ -72,7 +72,8 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
             loadStatic(token, nextColor)
             return
         }
-        load(token, nextColor, if (connected) "connected" else "detect", false)
+        // Use Huawei’s persistent product rotation, not the long first-pairing reveal.
+        load(token, nextColor, if (connected) "connected" else "detect", true)
     }
 
     private fun load(token: Int, color: String, state: String, repeat: Boolean) {
@@ -83,7 +84,7 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
             handler.post {
                 if (closed || token != generation) return@post
                 if (drawable == null) {
-                    if (!repeat) loadStatic(token, color)
+                    loadStatic(token, color)
                     return@post
                 }
                 stopDrawable()
