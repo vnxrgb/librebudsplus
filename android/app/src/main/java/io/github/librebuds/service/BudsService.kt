@@ -3,7 +3,6 @@ package io.github.librebuds.service
 
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -117,11 +116,7 @@ class BudsService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
-        val channel = NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel_connection), NotificationManager.IMPORTANCE_LOW).apply {
-            description = getString(R.string.notification_channel_connection_description)
-            setShowBadge(false)
-        }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        ConnectionNotificationSettings.ensureChannel(this)
         val filter = IntentFilter().apply { WATCHED_ACTIONS.forEach(::addAction) }
         // Only the system sends these protected broadcasts; exported just makes sure they are delivered.
         registerReceiver(bluetoothReceiver, filter, Context.RECEIVER_EXPORTED)
@@ -425,10 +420,7 @@ class BudsService : Service() {
         // the user turn this channel off, and this action goes straight there.
         val hide = PendingIntent.getActivity(
             this, 1,
-            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            ConnectionNotificationSettings.intent(this),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val modes = quickNoiseModes(this, state)
@@ -458,7 +450,7 @@ class BudsService : Service() {
 
     companion object {
         private const val TAG = "BudsService"
-        private const val CHANNEL_ID = "connection"
+        private const val CHANNEL_ID = ConnectionNotificationSettings.CHANNEL_ID
         private const val NOTIFICATION_ID = 1
         private const val ACTION_START = "io.github.librebuds.action.START"
         private const val EXTRA_ADDRESS = "address"

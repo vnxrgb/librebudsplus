@@ -22,6 +22,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.librebuds.service.ConnectionNotificationSettings
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.librebuds.BuildConfig
@@ -61,6 +71,20 @@ fun SettingsScreen(
     /** The previous screen's title, shown on the Apple-style back button. */
     backLabel: String? = null
 ) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var notificationVisible by remember(context) {
+        mutableStateOf(ConnectionNotificationSettings.isVisible(context))
+    }
+    DisposableEffect(context, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationVisible = ConnectionNotificationSettings.isVisible(context)
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     StyledScaffold(
         title = stringResource(R.string.settings),
         showBackButton = true,
@@ -136,6 +160,15 @@ fun SettingsScreen(
                     ),
                     enabled = popupEnabled,
                     onClick = { onPopupStyleChange(if (popupStyle == PopupStyle.ISLAND) PopupStyle.CARD else PopupStyle.ISLAND) }
+                )
+                StyledListItem(
+                    name = stringResource(R.string.persistent_notification),
+                    description = stringResource(
+                        if (notificationVisible) R.string.persistent_notification_visible
+                        else R.string.persistent_notification_hidden
+                    ),
+                    orientation = ListItemOrientation.Vertical,
+                    onClick = { ConnectionNotificationSettings.open(context) }
                 )
                 // Optional: the service runs without it, but a companion association lets Android start it
                 // from the background in cases a plain Bluetooth broadcast does not.

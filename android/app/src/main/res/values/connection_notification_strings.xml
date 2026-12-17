@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="persistent_notification">Persistent notification</string>
+    <string name="persistent_notification_visible">On · Tap to manage battery and noise controls in Android settings. Bluetooth stays connected if hidden.</string>
+    <string name="persistent_notification_hidden">Off · Tap to restore the notification. Background Bluetooth remains enabled.</string>
+    <string name="persistent_notification_settings_unavailable">Open LibreBuds+ notification settings in Android.</string>
+</resources>
