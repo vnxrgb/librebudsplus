@@ -28,7 +28,8 @@ jobs:
           set -euo pipefail
           python3 -m pip install --quiet Pillow
           python3 scripts/import_freebuds_6i_artwork.py
-          git add android/app/src/main/res/drawable-nodpi/*freebuds_6i.png android/app/src/main/res/values/freebuds_6i_import_aliases.xml docs/freebuds_6i_artwork_manifest.json
+          git add android/app/src/main/res/drawable-nodpi/*freebuds_6i.png android/app/src/main/res/values/freebuds_6i_import_aliases.xml
+          git add -f docs/freebuds_6i_artwork_manifest.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Bundle authorized black FreeBuds 6i product artwork"
