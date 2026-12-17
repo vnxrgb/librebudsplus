@@ -27,7 +27,12 @@ class WidgetUpdater(
     private val noiseGate = PresentationGate<List<Any?>>()
     private val tileGate = PresentationGate<io.github.librebuds.qs.TileModel>()
 
+    private val appearanceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "accent_preset" || key == "show_off_mode") scope.launch { runCatching { push(repository.state.value) } }
+    }
+
     fun start() {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(appearanceListener)
         scope.launch {
             repository.state.collect { state ->
                 // One failed push must not stop later updates.
@@ -46,7 +51,7 @@ class WidgetUpdater(
                 ?.let { manager.updateAppWidget(it, BatteryWidget.render(context, state)) }
         }
         val showOff = AppPreferences(context).showOffMode
-        val noiseKey = listOf(state.profileId, showOff, NoiseControlMode.of(state.anc).takeIf { state.isConnected })
+        val noiseKey = listOf(state.profileId, showOff, AppPreferences(context).accentPreset, NoiseControlMode.of(state.anc).takeIf { state.isConnected })
         noiseGate.publish(noiseKey) {
             val manager = AppWidgetManager.getInstance(context)
             manager.getAppWidgetIds(ComponentName(context, NoiseControlWidget::class.java)).takeIf { it.isNotEmpty() }

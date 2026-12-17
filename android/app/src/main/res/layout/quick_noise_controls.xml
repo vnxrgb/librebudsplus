@@ -13,7 +13,7 @@
         android:layout_weight="1"
         android:layout_marginStart="2dp"
         android:layout_marginEnd="2dp"
-        android:minHeight="48dp"
+        android:minHeight="52dp"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="4dp">
@@ -30,7 +30,7 @@
             android:gravity="center"
             android:text="@string/off"
             android:textColor="@color/widget_text"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/quick_mode_cancellation"
@@ -39,7 +39,7 @@
         android:layout_weight="1"
         android:layout_marginStart="2dp"
         android:layout_marginEnd="2dp"
-        android:minHeight="48dp"
+        android:minHeight="52dp"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="4dp">
@@ -56,7 +56,7 @@
             android:gravity="center"
             android:text="@string/quick_anc"
             android:textColor="@color/widget_text"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/quick_mode_awareness"
@@ -65,7 +65,7 @@
         android:layout_weight="1"
         android:layout_marginStart="2dp"
         android:layout_marginEnd="2dp"
-        android:minHeight="48dp"
+        android:minHeight="52dp"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="4dp">
@@ -82,6 +82,6 @@
             android:gravity="center"
             android:text="@string/awareness"
             android:textColor="@color/widget_text"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

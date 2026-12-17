@@ -15,10 +15,10 @@
         android:background="@drawable/popup_background"
         android:elevation="8dp"
         android:orientation="vertical"
-        android:paddingStart="24dp"
+        android:paddingStart="18dp"
         android:paddingTop="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="24dp">
+        android:paddingEnd="18dp"
+        android:paddingBottom="18dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -35,8 +35,8 @@
                 android:fontFamily="@font/inter"
                 android:maxLines="1"
                 android:textColor="@color/popup_text"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:textSize="20sp"
+                android:textStyle="normal" />
 
             <ImageButton
                 android:id="@+id/close_button"
@@ -60,7 +60,7 @@
         <FrameLayout
             android:id="@+id/popup_art"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/popup_art_height"
+            android:layout_height="128dp"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp" />
 
@@ -71,26 +71,20 @@
             android:layout_marginEnd="8dp"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/left_battery"
-                style="@style/PopupBattery"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:padding="4dp">
+                <TextView android:id="@+id/left_battery" style="@style/PopupBattery" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp"/>
+                <ProgressBar android:id="@+id/elite_left_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="6dp" android:max="100"/>
+            </LinearLayout>
 
-            <TextView
-                android:id="@+id/right_battery"
-                style="@style/PopupBattery"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:padding="4dp">
+                <TextView android:id="@+id/right_battery" style="@style/PopupBattery" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp"/>
+                <ProgressBar android:id="@+id/elite_right_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="6dp" android:max="100"/>
+            </LinearLayout>
 
-            <TextView
-                android:id="@+id/case_battery"
-                style="@style/PopupBattery"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:padding="4dp">
+                <TextView android:id="@+id/case_battery" style="@style/PopupBattery" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp"/>
+                <ProgressBar android:id="@+id/elite_case_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="6dp" android:max="100"/>
+            </LinearLayout>
         </LinearLayout>
         <include
             layout="@layout/quick_noise_controls"

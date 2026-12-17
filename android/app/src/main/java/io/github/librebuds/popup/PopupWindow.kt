@@ -48,6 +48,10 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ProgressBar
+import android.graphics.drawable.GradientDrawable
+import io.github.librebuds.ui.components.ProductArt
+import io.github.librebuds.ui.theme.SurfacePalette
 import androidx.core.graphics.get
 import io.github.librebuds.LibreBudsApp
 import io.github.librebuds.R
@@ -103,10 +107,8 @@ class PopupWindow(
         type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         format = PixelFormat.TRANSLUCENT
         gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        dimAmount = 0.3f
-        flags = WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-            WindowManager.LayoutParams.FLAG_FULLSCREEN or
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        dimAmount = 0.18f
+        flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_DIM_BEHIND or
             // The clip plays on a TextureView, which draws nothing without hardware acceleration.
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
@@ -119,7 +121,7 @@ class PopupWindow(
         val layoutInflater = this.context.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
         mView = layoutInflater.inflate(R.layout.popup_window, null)
         mParams.x = 0
-        mParams.y = 0
+        mParams.y = (12 * this.context.resources.displayMetrics.density).toInt()
 
         mView.setOnClickListener {
             close()
@@ -128,14 +130,6 @@ class PopupWindow(
         mView.findViewById<ImageButton>(R.id.close_button).setOnClickListener {
             close()
         }
-
-        @Suppress("DEPRECATION")
-        mView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
 
         // A tap on the dimmed area above the card arrives as ACTION_OUTSIDE (FLAG_WATCH_OUTSIDE_TOUCH).
         mView.setOnTouchListener { _, event ->
@@ -157,12 +151,13 @@ class PopupWindow(
                 mView.findViewById<TextView>(R.id.name).text = model.title
                 showStatus(model.connected)
                 showBatteries(model.batteries)
-                showArt(art)
+                applyPalette()
+                showProduct(model)
                 mView.findViewById<View>(R.id.quick_noise_row).visibility = View.GONE
 
                 // Off screen until the slide-in starts, so the first frame never shows the card in place.
                 mView.translationY = mView.resources.displayMetrics.heightPixels.toFloat()
-                mView.alpha = 1f
+                mView.alpha = 0f
                 mWindowManager.addView(mView, mParams)
                 slideInOnFirstDraw()
 
@@ -193,9 +188,9 @@ class PopupWindow(
             override fun onPreDraw(): Boolean {
                 mView.viewTreeObserver.removeOnPreDrawListener(this)
                 if (isClosing) return true
-                val from = mView.height.toFloat().takeIf { it > 0f } ?: mView.resources.displayMetrics.heightPixels.toFloat()
+                val from = (mView.height * 0.32f).coerceAtLeast(24f)
                 mView.translationY = from
-                ObjectAnimator.ofPropertyValuesHolder(mView, PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, from, 0f)).apply {
+                ObjectAnimator.ofPropertyValuesHolder(mView, PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, from, 0f), PropertyValuesHolder.ofFloat(View.ALPHA, 0f, 1f), PropertyValuesHolder.ofFloat(View.SCALE_X, 0.98f, 1f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.98f, 1f)).apply {
                     duration = SLIDE_IN_MILLIS
                     interpolator = DecelerateInterpolator()
                     start()
@@ -215,7 +210,10 @@ class PopupWindow(
     }
 
     private fun showStatus(connected: Boolean) {
-        mView.findViewById<TextView>(R.id.status).setText(if (connected) R.string.popup_connected else R.string.connecting)
+        mView.findViewById<TextView>(R.id.status).apply {
+            setText(if (connected) R.string.popup_connected else R.string.connecting)
+            setTextColor(if (connected) SurfacePalette(context).accent else SurfacePalette(context).secondary)
+        }
     }
 
     /** Follows the live connection while open; the beacon values stay until the earbuds connect. */
@@ -250,8 +248,9 @@ class PopupWindow(
             target.visibility = if (button.mode in modes) View.VISIBLE else View.GONE
             val active = selected == button.mode
             target.isSelected = active
-            target.setBackgroundResource(if (active) R.drawable.quick_noise_selected else 0)
-            val color = context.getColor(if (active) R.color.widget_on_accent else R.color.popup_text)
+            val palette = SurfacePalette(context)
+            target.setBackgroundResource(if (active) palette.selectedDrawable else 0)
+            val color = if (active) palette.onAccent else palette.text
             target.findViewById<ImageView>(button.icon).setColorFilter(color)
             target.findViewById<TextView>(button.label).setTextColor(color)
             target.isEnabled = !switchingMode
@@ -278,6 +277,34 @@ class PopupWindow(
                 }
             }
         }
+    }
+
+    private fun applyPalette() {
+        val palette = SurfacePalette(context)
+        val card = mView.findViewById<View>(R.id.popup_card)
+        card.background = GradientDrawable().apply {
+            setColor(palette.surface)
+            cornerRadius = 28 * context.resources.displayMetrics.density
+        }
+        mView.findViewById<TextView>(R.id.name).setTextColor(palette.text)
+        mView.findViewById<ImageButton>(R.id.close_button).setColorFilter(palette.secondary)
+    }
+
+    private fun showProduct(model: PopupModel) {
+        releasePlayer()
+        val slot = mView.findViewById<FrameLayout>(R.id.popup_art)
+        slot.removeAllViews()
+        if (ProductArt.useTextOnlyBatteryArt(model.profileId)) {
+            slot.visibility = View.GONE
+            return
+        }
+        slot.visibility = View.VISIBLE
+        val image = ImageView(context).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setImageResource(ProductArt.thumbnail(model.art, model.profileId))
+        }
+        slot.addView(image, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
     }
 
     private fun showArt(art: PopupArt) {
@@ -389,7 +416,15 @@ class PopupWindow(
         val known = battery != null && battery.status != BatteryStatus.DISCONNECTED
         val level = if (known) context.getString(R.string.percent, battery.level) else context.getString(R.string.battery_unknown)
         val text = mView.findViewById<TextView>(viewId)
+        val palette = SurfacePalette(context)
         text.text = context.getString(R.string.popup_battery, context.getString(labelRes), level)
+        text.setTextColor(palette.text)
+        val barId = when (viewId) { R.id.left_battery -> R.id.elite_left_progress; R.id.right_battery -> R.id.elite_right_progress; else -> R.id.elite_case_progress }
+        mView.findViewById<ProgressBar>(barId).apply {
+            progress = if (known) battery!!.level.coerceIn(0, 100) else 0
+            progressTintList = ColorStateList.valueOf(palette.accent)
+            progressBackgroundTintList = ColorStateList.valueOf(palette.track)
+        }
         val charging = known && battery.status == BatteryStatus.CHARGING
         text.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (charging) R.drawable.ic_charging else 0, 0)
     }
@@ -403,7 +438,7 @@ class PopupWindow(
             stateCollector?.cancel()
             stateCollector = null
 
-            ObjectAnimator.ofFloat(mView, "translationY", mView.height.toFloat()).apply {
+            ObjectAnimator.ofPropertyValuesHolder(mView, PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, mView.translationY, mView.height * 0.32f), PropertyValuesHolder.ofFloat(View.ALPHA, mView.alpha, 0f)).apply {
                 duration = SLIDE_IN_MILLIS
                 interpolator = AccelerateInterpolator()
                 addListener(object : AnimatorListenerAdapter() {
@@ -439,6 +474,6 @@ class PopupWindow(
 
     private companion object {
         /** LibrePods' popup slides in and out in 500 ms. */
-        const val SLIDE_IN_MILLIS = 500L
+        const val SLIDE_IN_MILLIS = 280L
     }
 }

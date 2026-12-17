@@ -8,7 +8,7 @@ import io.github.librebuds.state.BudsState
 
 /** Only a live control channel can expose interactive noise controls. */
 internal fun quickNoiseModes(context: Context, state: BudsState): List<NoiseControlMode> =
-    if (state.isConnected && state.address != null) listedModes(LibreBudsApp.from(context).profile(state.profileId))
+    if (state.isConnected && state.address != null) offeredModes(listedModes(LibreBudsApp.from(context).profile(state.profileId)), io.github.librebuds.state.AppPreferences(context).showOffMode)
     else emptyList()
 
 internal fun matchesNoiseTarget(state: BudsState, address: String?, profileId: String?): Boolean =

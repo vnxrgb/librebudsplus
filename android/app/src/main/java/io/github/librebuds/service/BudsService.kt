@@ -51,6 +51,7 @@ import io.github.librebuds.ui.model.NoiseControlMode
 import io.github.librebuds.ui.model.quickNoiseButtons
 import io.github.librebuds.ui.model.quickNoiseModes
 import io.github.librebuds.ui.model.quickLabel
+import io.github.librebuds.ui.theme.SurfacePalette
 import io.github.librebuds.ui.model.Battery
 import io.github.librebuds.ui.model.toUiBatteries
 import kotlinx.coroutines.Job
@@ -75,6 +76,15 @@ class BudsService : Service() {
     private val planner = AutoConnectPlanner()
     private val batteryAlerts by lazy { BatteryAlerts(this) }
     private val notificationGate = PresentationGate<NotificationPresentation>()
+    private val appearanceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "accent_preset" || key == "amoled_black" || key == "show_off_mode") {
+            val state = LibreBudsApp.from(this).controller.state.value
+            val content = notificationText(state)
+            notificationGate.publish(notificationPresentation(state, content)) {
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(state, content))
+            }
+        }
+    }
 
     // The latest connect launched by this service and the address it is for.
     private var connectJob: Job? = null
@@ -111,6 +121,7 @@ class BudsService : Service() {
         super.onCreate()
         running = true
         ConnectionNotificationSettings.ensureChannel(this)
+        getSharedPreferences("settings", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(appearanceListener)
         val filter = IntentFilter().apply { WATCHED_ACTIONS.forEach(::addAction) }
         // Only the system sends these protected broadcasts; exported just makes sure they are delivered.
         registerReceiver(bluetoothReceiver, filter, Context.RECEIVER_EXPORTED)
@@ -135,6 +146,7 @@ class BudsService : Service() {
     override fun onDestroy() {
         running = false
         alive = false
+        getSharedPreferences("settings", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(appearanceListener)
         if (receiverRegistered) unregisterReceiver(bluetoothReceiver)
         receiverRegistered = false
         AudioProfiles.removeListener(onProfilesRead)
@@ -340,14 +352,16 @@ class BudsService : Service() {
         val profileId: String,
         val modes: List<NoiseControlMode>,
         val selected: NoiseControlMode?,
+        val accent: Int,
     )
 
     private fun notificationPresentation(state: BudsState, content: NotificationContent) =
         NotificationPresentation(content, state.linkedAddress(), state.profileId,
-            quickNoiseModes(this, state), NoiseControlMode.of(state.anc).takeIf { state.isConnected })
+            quickNoiseModes(this, state), NoiseControlMode.of(state.anc).takeIf { state.isConnected }, SurfacePalette(this).accent)
 
     private fun noiseNotification(state: BudsState, content: NotificationContent, modes: List<NoiseControlMode>): RemoteViews {
         val selected = NoiseControlMode.of(state.anc)
+        val palette = SurfacePalette(this)
         return RemoteViews(packageName, R.layout.notification_noise_controls).apply {
             setTextViewText(R.id.quick_notification_title, content.title)
             setTextViewText(R.id.quick_notification_text, content.text)
@@ -356,8 +370,8 @@ class BudsService : Service() {
                 setViewVisibility(button.container, if (visible) View.VISIBLE else View.GONE)
                 if (visible) {
                     val active = button.mode == selected
-                    val color = getColor(if (active) R.color.widget_on_accent else R.color.widget_text)
-                    setInt(button.container, "setBackgroundResource", if (active) R.drawable.quick_noise_selected else 0)
+                    val color = if (active) palette.onAccent else getColor(R.color.widget_text)
+                    setInt(button.container, "setBackgroundResource", if (active) palette.selectedDrawable else 0)
                     setInt(button.icon, "setColorFilter", color)
                     setTextColor(button.label, color)
                     setOnClickPendingIntent(button.container, NoiseControlReceiver.intent(this@BudsService, state, button.mode.anc))
@@ -382,7 +396,7 @@ class BudsService : Service() {
         val modes = quickNoiseModes(this, state)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_buds)
-            .setColor(ContextCompat.getColor(this, R.color.notification_accent))
+            .setColor(SurfacePalette(this).accent)
             .setContentTitle(content.title)
             .setContentText(NoiseControlMode.of(state.anc)?.takeIf { it in modes }?.let {
                 getString(R.string.quick_notification_summary, content.text, getString(it.quickLabel))

@@ -70,7 +70,8 @@ class NoiseControlWidget : AppWidgetProvider() {
         fun render(context: Context, state: BudsState, showOffMode: Boolean): RemoteViews {
             val offered = offeredModes(LibreBudsApp.from(context).profile(state.profileId), showOffMode)
             val selected = NoiseControlMode.of(state.anc).takeIf { state.isConnected }
-            val selectedColor = context.getColor(R.color.widget_on_accent)
+            val palette = io.github.librebuds.ui.theme.SurfacePalette(context)
+            val selectedColor = palette.onAccent
             val normalColor = context.getColor(R.color.widget_text)
             return RemoteViews(context.packageName, R.layout.widget_noise_control).apply {
                 buttons.forEach { button ->
@@ -81,7 +82,7 @@ class NoiseControlWidget : AppWidgetProvider() {
                     setViewVisibility(button.container, View.VISIBLE)
                     val active = button.mode == selected
                     val color = if (active) selectedColor else normalColor
-                    setInt(button.container, "setBackgroundResource", if (active) R.drawable.widget_mode_selected else 0)
+                    setInt(button.container, "setBackgroundResource", if (active) palette.selectedDrawable else 0)
                     setInt(button.icon, "setColorFilter", color)
                     setTextColor(button.label, color)
                     setOnClickPendingIntent(button.container, modeIntent(context, button.mode.anc))

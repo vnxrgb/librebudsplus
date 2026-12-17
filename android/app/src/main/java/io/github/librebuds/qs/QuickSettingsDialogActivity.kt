@@ -36,7 +36,7 @@ import io.github.librebuds.R
 import io.github.librebuds.state.AppPreferences
 import io.github.librebuds.ui.DeviceViewModel
 import io.github.librebuds.ui.components.BatteryView
-import io.github.librebuds.ui.components.ControlCenterNoiseControlSegmentedButton
+import io.github.librebuds.ui.components.NoiseControlSettings
 import io.github.librebuds.ui.messageRes
 import io.github.librebuds.ui.model.offeredModes
 import io.github.librebuds.ui.model.toUiBatteries
@@ -86,7 +86,7 @@ private fun QuickSettingsPanel(viewModel: DeviceViewModel, showOffMode: Boolean,
                 .navigationBarsPadding()
                 .padding(12.dp)
                 .fillMaxWidth()
-                .background(PanelColor, RoundedCornerShape(32.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(28.dp))
                 // Consumes taps on the card so only the area around it dismisses.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(16.dp),
@@ -94,27 +94,27 @@ private fun QuickSettingsPanel(viewModel: DeviceViewModel, showOffMode: Boolean,
         ) {
             Text(
                 text = ui.state.name ?: stringResource(R.string.app_name),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
             if (!ui.state.isConnected) {
                 Text(
                     text = stringResource(R.string.not_connected),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
             if (batteries.isNotEmpty()) {
-                BatteryView(batteries, art)
+                BatteryView(batteries, art, ui.state.profileId)
             }
             if (ui.state.isConnected && "anc" in ui.state.capabilities) {
-                ControlCenterNoiseControlSegmentedButton(
+                NoiseControlSettings(
                     // Follows the connected model: only the modes its profile lists.
-                    availableModes = offeredModes(ui.listedModes, showOffMode),
-                    selectedMode = ui.selectedNoiseMode,
-                    onModeSelected = viewModel::selectNoiseMode
+                    modes = offeredModes(ui.listedModes, showOffMode),
+                    selected = ui.selectedNoiseMode,
+                    onSelected = viewModel::selectNoiseMode
                 )
             }
             ui.error?.let { error ->

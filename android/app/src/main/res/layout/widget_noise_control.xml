@@ -64,7 +64,7 @@
             android:ellipsize="end"
             android:fontFamily="@font/inter"
             android:maxLines="1"
-            android:text="@string/noise_cancellation"
+            android:text="@string/quick_anc"
             android:textColor="@color/widget_text"
             android:textSize="12sp" />
     </LinearLayout>
