@@ -72,6 +72,7 @@ internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: L
     fun key(slot: Slot) = profileId + ":" + slot.name
     var saved by remember(profileId) { mutableStateOf(Slot.entries.associateWith { SoundPreset.decode(prefs.getString(key(it), null)) }) }
     var edit by remember(profileId) { mutableStateOf<Slot?>(null) }
+    var chooseProfile by remember(profileId) { mutableStateOf(false) }
     var running by remember(profileId) { mutableStateOf(false) }
     var lastApplied by remember(profileId) { mutableStateOf<Slot?>(null) }
     var message by remember(profileId) { mutableStateOf<Int?>(null) }
@@ -126,7 +127,7 @@ internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: L
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.everyday_sound_profiles), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            TextButton(onClick = { edit = lastApplied ?: Slot.MUSIC }) { Text(stringResource(R.string.elite_edit_profiles)) }
+            TextButton(onClick = { chooseProfile = true }) { Text(stringResource(R.string.elite_edit_profiles)) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Slot.entries.forEach { slot ->
@@ -150,6 +151,23 @@ internal fun SoundProfilesPanel(state: BudsState, model: SettingsModel, modes: L
         }
         if (running) Text(stringResource(R.string.everyday_applying), style = MaterialTheme.typography.bodySmall)
         message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
+    }
+    if (chooseProfile) {
+        AlertDialog(
+            onDismissRequest = { chooseProfile = false },
+            title = { Text(stringResource(R.string.elite_choose_profile)) },
+            text = {
+                Column {
+                    Slot.entries.forEach { slot ->
+                        TextButton(onClick = { chooseProfile = false; edit = slot }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(slot.label), modifier = Modifier.weight(1f))
+                            Text("›")
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { chooseProfile = false }) { Text(stringResource(R.string.cancel)) } }
+        )
     }
     edit?.let { slot ->
         AlertDialog(

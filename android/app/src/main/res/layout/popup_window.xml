@@ -60,8 +60,8 @@
         <FrameLayout
             android:id="@+id/popup_art"
             android:layout_width="match_parent"
-            android:layout_height="108dp"
-            android:layout_marginTop="8dp"
+            android:layout_height="96dp"
+            android:layout_marginTop="4dp"
             android:layout_marginEnd="0dp" />
 
         <LinearLayout

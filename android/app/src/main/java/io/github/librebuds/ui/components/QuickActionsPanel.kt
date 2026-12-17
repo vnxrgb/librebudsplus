@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
@@ -109,22 +112,29 @@ fun QuickActionsPanel(
             ) {
                 rowEntries.forEach { item ->
                     Surface(
-                        modifier = Modifier.weight(1f).heightIn(min = 68.dp).clickable(onClick = item.onClick),
+                        modifier = Modifier.weight(1f).heightIn(min = 68.dp).then(
+                            if (item.toggle) Modifier.toggleable(value = item.active, role = Role.Switch, onValueChange = { item.onClick() })
+                            else Modifier.clickable(onClick = item.onClick)),
                         shape = RoundedCornerShape(18.dp),
                         color = if (item.active) colors.primaryContainer else colors.surfaceContainerLow,
                         contentColor = if (item.active) colors.onPrimaryContainer else colors.onSurface
                     ) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Icon(painterResource(item.icon), null, modifier = Modifier.size(22.dp), tint = if (item.active) colors.primary else colors.onSurfaceVariant)
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(painterResource(item.icon), null, modifier = Modifier.size(20.dp), tint = if (item.active) colors.primary else colors.onSurfaceVariant)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(item.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(item.detail, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             if (item.toggle) {
-                                Switch(checked = item.active, onCheckedChange = null,
-                                    modifier = Modifier.size(width = 34.dp, height = 28.dp),
-                                    colors = SwitchDefaults.colors(checkedTrackColor = colors.primary, checkedThumbColor = colors.onPrimary))
+                                Box(
+                                    Modifier.size(width = 30.dp, height = 18.dp)
+                                        .background(if (item.active) colors.primary else colors.outlineVariant, CircleShape)
+                                        .padding(3.dp),
+                                    contentAlignment = if (item.active) Alignment.CenterEnd else Alignment.CenterStart
+                                ) {
+                                    Box(Modifier.size(12.dp).background(if (item.active) colors.onPrimary else colors.onSurfaceVariant, CircleShape))
+                                }
                             } else {
                                 Text("›", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
                             }

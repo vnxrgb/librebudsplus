@@ -249,8 +249,11 @@ class PopupWindow(
             val active = selected == button.mode
             target.isSelected = active
             val palette = SurfacePalette(context)
-            target.setBackgroundResource(if (active) palette.selectedDrawable else 0)
-            val color = if (active) palette.onAccent else palette.text
+            target.background = if (active) GradientDrawable().apply {
+                setColor((palette.accent and 0x00FFFFFF) or 0x30000000)
+                cornerRadius = 18 * context.resources.displayMetrics.density
+            } else null
+            val color = if (active) palette.accent else palette.text
             target.findViewById<ImageView>(button.icon).setColorFilter(color)
             target.findViewById<TextView>(button.label).setTextColor(color)
             target.isEnabled = !switchingMode
@@ -422,7 +425,7 @@ class PopupWindow(
         val barId = when (viewId) { R.id.left_battery -> R.id.elite_left_progress; R.id.right_battery -> R.id.elite_right_progress; else -> R.id.elite_case_progress }
         mView.findViewById<ProgressBar>(barId).apply {
             progress = if (known) battery!!.level.coerceIn(0, 100) else 0
-            progressTintList = ColorStateList.valueOf(palette.accent)
+            progressTintList = ColorStateList.valueOf(if (known && battery!!.level <= 20) 0xFFE76B70.toInt() else 0xFF44B87D.toInt())
             progressBackgroundTintList = ColorStateList.valueOf(palette.track)
         }
         val charging = known && battery.status == BatteryStatus.CHARGING

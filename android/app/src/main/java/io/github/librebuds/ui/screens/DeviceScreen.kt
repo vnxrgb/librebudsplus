@@ -69,6 +69,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.foundation.BorderStroke
 import io.github.librebuds.ui.components.StyledButton
@@ -143,7 +144,7 @@ fun DeviceScreen(
         showBackButton = true,
         onNavigateBack = onNavigateBack,
         backLabel = backLabel,
-        actionButtons = listOf { backdrop ->
+        actionButtons = if (current) emptyList() else listOf { backdrop ->
             StyledIconButton(
                 icon = Icons.Filled.Settings,
                 backdrop = backdrop,
@@ -157,7 +158,7 @@ fun DeviceScreen(
                 .weight(1f)
                 .widthIn(max = 600.dp)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(key(selectedPage) { rememberScrollState() })
                 .padding(screenContentPadding()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
