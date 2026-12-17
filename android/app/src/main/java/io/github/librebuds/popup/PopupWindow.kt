@@ -173,7 +173,8 @@ class PopupWindow(
             }
             return false
         } catch (e: Exception) {
-            Log.e("PopupWindow", "Error opening popup: ${e.message}")
+            Log.e("PopupWindow", "Error opening popup: ${e.message}", e)
+            LibreBudsApp.from(context).eventLog.record("PopupWindow", "open failed: ${e.javaClass.simpleName}")
             removeView()
             onCloseCallback()
             return false

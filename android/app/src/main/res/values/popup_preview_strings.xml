@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_connection_popup">Preview popup</string>
+    <string name="preview_connection_popup_description">Test the selected popup style without opening the charging case.</string>
+    <string name="preview_connection_popup_failed">Popup could not be shown. Check overlay permission and export diagnostics.</string>
+</resources>

@@ -15,6 +15,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.librebuds.MainActivity
+import io.github.librebuds.LibreBudsApp
+import io.github.librebuds.state.BudsState
+import io.github.librebuds.state.LinkState
+import io.github.librebuds.ui.model.toUiBatteries
 import io.github.librebuds.R
 import io.github.librebuds.overlay.ConnectionIslandSlot
 import io.github.librebuds.protocol.command.BatteryState
@@ -119,33 +123,76 @@ object PopupPresenter {
 
     // Profile and time of the last overlay popup actually shown, for [isShowing].
     private var lastShown: Pair<String, Long>? = null
+    private var lastFallback: Pair<String, Long>? = null
+
+    private fun event(context: Context, message: String) {
+        Log.i(TAG, message)
+        LibreBudsApp.from(context).eventLog.record(TAG, message)
+    }
+
+    /** Real connection is a fallback for models/phones which miss the lid beacon. */
+    fun onConnected(context: Context, state: BudsState, previous: LinkState?): Boolean {
+        val preferences = AppPreferences(context)
+        if (!preferences.popupEnabled || preferences.popupStyle != PopupStyle.CARD ||
+            !connectionCardFallback(previous, state.link, isShowing(state.profileId))) return false
+        val profile = LibreBudsApp.from(context).profile(state.profileId)
+        val model = PopupModel(state.name ?: profile.name, profile.art, state.battery.toUiBatteries(), true, profile.id)
+        val delivered = show(context, model, artFor(profile.id, profile.art), source = "connection")
+        if (delivered) lastFallback = profile.id to System.currentTimeMillis()
+        return delivered
+    }
+
+    /** Preview the real window, not a screenshot or an in-app imitation. */
+    fun preview(context: Context): Boolean {
+        val app = LibreBudsApp.from(context)
+        val state = app.controller.state.value
+        val profile = app.profile(state.profileId)
+        val model = if (state.isConnected) PopupModel(state.name ?: profile.name, profile.art,
+            state.battery.toUiBatteries(), true, profile.id) else demoPopupModel(app.registry) ?: return false
+        return show(context, model, artFor(model.profileId, model.art), source = "preview")
+    }
 
     /** Shows the popup in the style chosen in Settings; [art] is only used by the card. */
-    fun show(context: Context, model: PopupModel, art: PopupArt) {
+    fun show(context: Context, model: PopupModel, art: PopupArt, source: String = "beacon"): Boolean {
         val preferences = AppPreferences(context)
         val locked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
-        if (preferences.hidePopupOnLockScreen && locked) return
-        if (preferences.hidePopupInLandscape &&
-            context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) return
+        if (preferences.hidePopupOnLockScreen && locked) {
+            event(context, "popup suppressed: locked ($source)")
+            return false
+        }
+        if (source != "preview" && preferences.hidePopupInLandscape &&
+            context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            event(context, "popup suppressed: landscape ($source)")
+            return false
+        }
+        if (source == "beacon" && popupRecentlyShown(lastFallback, model.profileId, System.currentTimeMillis(), 12_000L)) {
+            event(context, "popup suppressed: recent connection fallback")
+            return true
+        }
         val action = popupAction(
-            enabled = preferences.popupEnabled,
+            enabled = source == "preview" || preferences.popupEnabled,
             style = preferences.popupStyle,
             canDrawOverlays = Settings.canDrawOverlays(context),
             notificationsAllowed = notificationsAllowed(context),
             locked = locked,
         )
-        val shown = when (action) {
-            PopupAction.Island -> showIsland(context, model)
-            PopupAction.Card -> showCard(context, model, art)
-            PopupAction.Notification, PopupAction.Nothing -> false
+        val shown = try {
+            when (action) {
+                PopupAction.Island -> showIsland(context, model)
+                PopupAction.Card -> showCard(context, model, art)
+                PopupAction.Notification, PopupAction.Nothing -> false
+            }
+        } catch (e: RuntimeException) {
+            event(context, "popup overlay construction failed: ${e.javaClass.simpleName}")
+            false
         }
-        if (shown) lastShown = model.profileId to System.currentTimeMillis()
+        if (shown && source != "preview") lastShown = model.profileId to System.currentTimeMillis()
         // Closed at once in the same main-thread turn the popup was added, so no frame shows both.
         if (popupClosesIsland(ConnectionIslandSlot.isOpen(), action, shown)) ConnectionIslandSlot.close()
         val overlayFailed = !shown && (action == PopupAction.Island || action == PopupAction.Card)
-        val notified = action == PopupAction.Notification || overlayFailed && notificationsAllowed(context)
-        if (notified) notify(context, model)
-        Log.i(TAG, "popup for ${model.title}: ${deliveryDescription(action, shown, notified)}")
+        val notified = (action == PopupAction.Notification || overlayFailed && notificationsAllowed(context)) && notify(context, model)
+        event(context, "popup for ${model.profileId} ($source): ${deliveryDescription(action, shown, notified)}")
+        return shown || notified
     }
 
     /**
@@ -184,11 +231,12 @@ object PopupPresenter {
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
             NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    private fun notify(context: Context, model: PopupModel) {
+    private fun notify(context: Context, model: PopupModel): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, context.getString(R.string.notification_channel_popup), NotificationManager.IMPORTANCE_DEFAULT)
         )
+        if (manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         val open = PendingIntent.getActivity(
             context, 0,
             MainActivity.openIntent(context),
@@ -206,10 +254,12 @@ object PopupPresenter {
             .setTimeoutAfter(NOTIFICATION_TIMEOUT_MILLIS)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .build()
-        try {
+        return try {
             manager.notify(NOTIFICATION_ID, notification)
+            true
         } catch (e: SecurityException) {
             Log.w(TAG, "Notification permission revoked", e)
+            false
         }
     }
 
@@ -229,3 +279,7 @@ object PopupPresenter {
         )
     }
 }
+
+/** Do not raise a card on service restart or takeover; only a new control connection. */
+internal fun connectionCardFallback(previous: LinkState?, current: LinkState, alreadyShown: Boolean): Boolean =
+    !alreadyShown && current == LinkState.CONNECTED && (previous == LinkState.CONNECTING || previous == LinkState.DISCONNECTED)

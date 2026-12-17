@@ -38,6 +38,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.librebuds.BuildConfig
 import io.github.librebuds.R
 import io.github.librebuds.popup.PopupStyle
+import io.github.librebuds.popup.PopupPresenter
+import android.widget.Toast
 import io.github.librebuds.ui.components.ListItemOrientation
 import io.github.librebuds.ui.components.StyledList
 import io.github.librebuds.ui.components.StyledListItem
@@ -162,6 +164,14 @@ fun SettingsScreen(
                     ),
                     enabled = popupEnabled,
                     onClick = { onPopupStyleChange(if (popupStyle == PopupStyle.ISLAND) PopupStyle.CARD else PopupStyle.ISLAND) }
+                )
+                StyledListItem(
+                    name = stringResource(R.string.preview_connection_popup),
+                    description = stringResource(R.string.preview_connection_popup_description),
+                    onClick = {
+                        if (!overlay.granted) overlay.request()
+                        else if (!PopupPresenter.preview(context)) Toast.makeText(context, R.string.preview_connection_popup_failed, Toast.LENGTH_LONG).show()
+                    }
                 )
                 StyledListItem(
                     name = stringResource(R.string.persistent_notification),

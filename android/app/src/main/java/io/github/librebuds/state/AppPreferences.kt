@@ -47,10 +47,10 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean("popup_enabled", true)
         set(value) = prefs.edit { putBoolean("popup_enabled", value) }
 
-    /** How the case-open popup looks; the island at the top unless the user picked the card. */
+    /** How the case-open popup looks; the interactive card unless the user picked the island. */
     var popupStyle: PopupStyle
-        get() = runCatching { PopupStyle.valueOf(prefs.getString("popup_style", PopupStyle.ISLAND.name)!!) }
-            .getOrDefault(PopupStyle.ISLAND)
+        get() = runCatching { PopupStyle.valueOf(prefs.getString("popup_style", PopupStyle.CARD.name)!!) }
+            .getOrDefault(PopupStyle.CARD)
         set(value) = prefs.edit { putString("popup_style", value.name) }
 
     var popupDurationSeconds: Int

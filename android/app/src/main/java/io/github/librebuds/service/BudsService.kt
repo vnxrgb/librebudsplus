@@ -272,7 +272,8 @@ class BudsService : Service() {
             controller.state.collect { state ->
                 planner.onState(state)
                 batteryAlerts.update(state)
-                val islandWanted = islandShouldShow(
+                val cardDelivered = PopupPresenter.onConnected(this@BudsService, state, previous)
+                val islandWanted = !cardDelivered && islandShouldShow(
                     previous = previous,
                     current = state.link,
                     enabled = AppPreferences(this@BudsService).showIsland,
