@@ -44,6 +44,7 @@ jobs:
             python3 scripts/import_huawei_6i_animations.py
           fi
           python3 -m pip install --quiet Pillow
+          python3 scripts/import_huawei_6i_cases.py
           python3 scripts/import_huawei_6i_gestures.py
           for color in 01 02 07; do
             for gesture in double triple hold swipe; do
@@ -53,6 +54,7 @@ jobs:
               test -s "android/app/src/main/assets/huawei6i/$color/$state.webp"
             done
             test -s "android/app/src/main/assets/huawei6i/$color/product.png"
+            test -s "android/app/src/main/assets/huawei6i/$color/case.png"
           done
 
       - name: Commit authorized animation media to test branch

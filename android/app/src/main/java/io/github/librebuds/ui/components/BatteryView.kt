@@ -92,7 +92,7 @@ private fun BatterySlot(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             if (!ProductArt.useTextOnlyBatteryArt(profileId) || profileId in io.github.librebuds.media.HuaweiMedia.models) {
-                OfficialArtwork(profileId,address,when(part.part) { BatteryPart.LEFT -> "left.png"; BatteryPart.RIGHT -> "right.png"; BatteryPart.CASE -> "case.png" },ProductArt.part(part.part,art,profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(profileId) || (part.part==BatteryPart.CASE && profileId in io.github.librebuds.media.HuaweiMedia.models && (profileId!="freebuds-6i" || io.github.librebuds.media.HuaweiMedia.color(androidx.compose.ui.platform.LocalContext.current,profileId,address) !in listOf(null,2))) },
+                OfficialArtwork(profileId,address,when(part.part) { BatteryPart.LEFT -> "left.png"; BatteryPart.RIGHT -> "right.png"; BatteryPart.CASE -> "case.png" },ProductArt.part(part.part,art,profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(profileId) || (part.part==BatteryPart.CASE && profileId in io.github.librebuds.media.HuaweiMedia.models) },
                     contentDescription = stringResource(part.imageLabel()),
                     alpha = if (part.missing) 0.35f else 1f,
                     modifier = Modifier.size(29.dp),

@@ -39,7 +39,7 @@ object HuaweiMedia {
     )
     private val clips = setOf("connected.webp","connected_repeat.webp","detect.webp","detect_repeat.webp")
     private val gestureAnimations = setOf("double.webp", "triple.webp", "hold.webp", "swipe.webp")
-    private val allowed = images.values.toSet() + clips + gestureAnimations
+    private val allowed = images.values.toSet() + clips + gestureAnimations + "case.png"
     private const val CDN = "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/"
     private const val CONVERTED = "https://github.com/vnxrgb/librebudsplus/releases/download/huawei-media-v1/"
     private const val MAX_PACK = 32L*1024*1024
@@ -82,7 +82,7 @@ object HuaweiMedia {
         if (code!="default") code else runCatching { File(root(c),"${models[profile]}-default").readText().trim() }
             .getOrNull()?.takeIf { it.matches(Regex("[0-9A-F]{2}")) } ?: "01"
     private fun bundled(profile: String,code: String,name: String): String? =
-        if (profile=="freebuds-6i" && code in setOf("01","02","07") && (name=="product.png" || name in clips || name in gestureAnimations)) "huawei6i/$code/$name" else null
+        if (profile=="freebuds-6i" && code in setOf("01","02","07") && (name=="product.png" || name=="case.png" || name in clips || name in gestureAnimations)) "huawei6i/$code/$name" else null
     private fun path(c: Context,profile: String,code: String,name: String): File? {
         val model = models[profile] ?: return null
         if (name !in allowed) return null

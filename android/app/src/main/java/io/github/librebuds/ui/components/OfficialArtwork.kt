@@ -25,11 +25,14 @@ fun OfficialArtwork(profile: String?,address: String?,name: String,fallback: Int
     val c=LocalContext.current
     val revision by HuaweiMedia.revisions.collectAsState()
     val color=remember(profile,address,revision) { HuaweiMedia.color(c,profile,address) }
-    val bitmap by produceState<android.graphics.Bitmap?>(null,profile,color,name,revision) {
-        value=withContext(Dispatchers.IO) { HuaweiMedia.bitmap(c,profile,color,name) ?: if(name=="tablet.png" || name=="media.png" || name=="bar.png") HuaweiMedia.bitmap(c,profile,color,"product.png") else null }
+    key(profile, color, name) {
+        val bitmap by produceState<android.graphics.Bitmap?>(null,profile,color,name,revision) {
+            value=withContext(Dispatchers.IO) { HuaweiMedia.bitmap(c,profile,color,name) ?: if(name=="tablet.png" || name=="media.png" || name=="bar.png") HuaweiMedia.bitmap(c,profile,color,"product.png") else null }
+        }
+        if(bitmap!=null) Image(bitmap!!.asImageBitmap(),contentDescription,modifier,alpha=alpha,contentScale=ContentScale.Fit)
+        else if(fallback!=null) Image(painterResource(fallback),contentDescription,modifier,alpha=alpha,contentScale=ContentScale.Fit,colorFilter=colorFilter)
+        else androidx.compose.foundation.layout.Box(modifier)
     }
-    if(bitmap!=null) Image(bitmap!!.asImageBitmap(),contentDescription,modifier,alpha=alpha,contentScale=ContentScale.Fit)
-    else if(fallback!=null) Image(painterResource(fallback),contentDescription,modifier,alpha=alpha,contentScale=ContentScale.Fit,colorFilter=colorFilter)
 }
 
 /** Native animated WebP, generated losslessly from Huawei's original APNG frames. */
