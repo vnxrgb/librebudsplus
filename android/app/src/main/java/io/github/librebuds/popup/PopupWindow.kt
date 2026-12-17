@@ -53,6 +53,8 @@ import android.widget.TextView
 import android.widget.ProgressBar
 import android.graphics.drawable.GradientDrawable
 import io.github.librebuds.ui.components.ProductArt
+import io.github.librebuds.ui.components.ProductScene
+import io.github.librebuds.ui.components.RealtimeProductView
 import io.github.librebuds.ui.theme.SurfacePalette
 import androidx.core.graphics.get
 import io.github.librebuds.LibreBudsApp
@@ -307,6 +309,12 @@ class PopupWindow(
             return
         }
         slot.visibility = View.VISIBLE
+        if (model.profileId == "freebuds-6i" && io.github.librebuds.state.AppPreferences(context).realtimeProductPreview) {
+            slot.addView(RealtimeProductView(context, ProductScene.POPUP, SurfacePalette(context).surface,
+                listOf(ProductArt.bud(true, model.art, model.profileId), ProductArt.bud(false, model.art, model.profileId), ProductArt.case(model.profileId))),
+                FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            return
+        }
         // Each image lines up with its own battery reading below.
         val density = context.resources.displayMetrics.density
         val parts = LinearLayout(context).apply {
@@ -485,6 +493,7 @@ class PopupWindow(
             if (isClosing || mView.parent == null) return
             isClosing = true
             stopProductMotion()
+            (mView.findViewById<FrameLayout>(R.id.popup_art).getChildAt(0) as? RealtimeProductView)?.pauseRendering()
 
             autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
             stateCollector?.cancel()

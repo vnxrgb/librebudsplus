@@ -114,6 +114,11 @@ dependencies {
 
     implementation(project(":protocol"))
 
+    // Optional model-specific realtime preview; all assets are bundled locally.
+    implementation("com.google.android.filament:filament-android:1.69.0")
+    implementation("com.google.android.filament:gltfio-android:1.69.0")
+    implementation("com.google.android.filament:filament-utils-android:1.69.0")
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
