@@ -31,4 +31,7 @@
     <string name="everyday_profile_save_description">Save your current noise control, ANC level, equalizer preset and low latency to this profile, or restore its default.</string>
     <string name="everyday_save_current">Save current</string>
     <string name="everyday_reset">Reset</string>
+    <string name="everyday_eq_tile">Earbud EQ</string>
+    <string name="everyday_eq_tile_unavailable">Connect earbuds</string>
+    <string name="everyday_eq_tile_switching">Switching…</string>
 </resources>

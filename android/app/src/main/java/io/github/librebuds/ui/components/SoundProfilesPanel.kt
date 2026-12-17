@@ -5,8 +5,6 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.librebuds.LibreBudsApp
 import io.github.librebuds.R
-import io.github.librebuds.protocol.command.AncMode
 import io.github.librebuds.state.BudsState
 import io.github.librebuds.state.SettingChange
 import io.github.librebuds.ui.model.NoiseControlMode

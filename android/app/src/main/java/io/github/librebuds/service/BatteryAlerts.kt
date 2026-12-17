@@ -31,7 +31,7 @@ internal class BatteryAlerts(private val context: Context) {
         if (!state.isConnected || state.address == null || state.battery == null) return
         val old = previous
         previous = state
-        if (old?.address != state.address || old.profileId != state.profileId) return
+        if (old == null || old.address != state.address || old.profileId != state.profileId) return
         val before = old.battery ?: return
         val now = state.battery
         val sides = listOf(

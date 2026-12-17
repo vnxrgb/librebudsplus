@@ -250,7 +250,7 @@ fun DeviceScreen(
                                     selected = ui.selectedNoiseMode,
                                     modes = offeredModes(ui.listedModes, showOffMode),
                                     onSelected = { mode ->
-                                        if (AppPreferences(context).noiseHaptics) haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                        if (AppPreferences(context).noiseHaptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                         viewModel.selectNoiseMode(mode)
                                     }
                                 )
