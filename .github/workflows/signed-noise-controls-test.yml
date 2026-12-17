@@ -22,6 +22,27 @@ jobs:
         with:
           submodules: false
 
+      - name: Import authorized black FreeBuds 6i artwork once
+        if: ${{ hashFiles('android/app/src/main/res/values/freebuds_6i_import_aliases.xml') != '' }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet Pillow
+          python3 scripts/import_freebuds_6i_artwork.py
+          git add android/app/src/main/res/drawable-nodpi/*freebuds_6i.png android/app/src/main/res/values/freebuds_6i_import_aliases.xml docs/freebuds_6i_artwork_manifest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Bundle authorized black FreeBuds 6i product artwork"
+          git push origin HEAD:refs/heads/feature/popup-notification-noise-controls
+
+      - name: Validate packaged FreeBuds 6i art
+        run: |
+          set -euo pipefail
+          for asset in battery_bud_left battery_bud_right battery_case thumb_buds hero; do
+            test -s "android/app/src/main/res/drawable-nodpi/${asset}_freebuds_6i.png"
+          done
+          test ! -e android/app/src/main/res/values/freebuds_6i_import_aliases.xml
+          echo "ARTWORK_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -160,7 +181,7 @@ jobs:
           set -euo pipefail
           tag="test-1.3.1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           gh release create "$tag" "$RUNNER_TEMP/librebuds-plus-noise-controls-test.apk" \
-            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --target "$ARTWORK_COMMIT" --prerelease --latest=false \
             --title "LibreBuds+ 1.3.1 test build ${GITHUB_RUN_ID}" \
             --notes "Signed test build from the feature branch. Not a stable release. Install the APK directly."
           echo "Direct APK: https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/librebuds-plus-noise-controls-test.apk" >> "$GITHUB_STEP_SUMMARY"

@@ -302,7 +302,7 @@ class PopupWindow(
         val image = ImageView(context).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             scaleType = ImageView.ScaleType.FIT_CENTER
-            setImageResource(ProductArt.thumbnail(model.art, model.profileId))
+            setImageResource(ProductArt.hero(model.art, model.profileId))
         }
         slot.addView(image, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
     }

@@ -181,7 +181,7 @@ fun DeviceScreen(
                             Box(Modifier.fillMaxWidth().height(136.dp)
                                 .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), Color.Transparent))),
                                 contentAlignment = Alignment.Center) {
-                                Image(painterResource(ProductArt.thumbnail(pair.art, pair.profileId)), null, Modifier.size(128.dp))
+                                Image(painterResource(ProductArt.hero(pair.art, pair.profileId)), null, Modifier.size(128.dp))
                             }
                         }
                         Text(stringResource(if (ui.state.isConnected) R.string.buds_connected else R.string.not_connected),
