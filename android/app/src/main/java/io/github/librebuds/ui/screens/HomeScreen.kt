@@ -138,10 +138,10 @@ private fun ProductThumbnail(art: String, profileId: String? = null) {
     val dark = isSystemInDarkTheme()
     val tile = if (dark) Color(0xFF24272E) else Color(0xFFE4EAF4)
     val outline = if (dark) Color(0x33FFFFFF) else Color(0x4D000000)
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     Box(
         modifier = Modifier
-            .size(52.dp)
+            .size(64.dp)
             .background(tile, shape)
             .border(1.dp, outline, shape),
         contentAlignment = Alignment.Center
@@ -149,7 +149,7 @@ private fun ProductThumbnail(art: String, profileId: String? = null) {
         Image(
             painter = painterResource(ProductArt.thumbnail(art, profileId)),
             contentDescription = null,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(58.dp),
             colorFilter = if (profileId?.startsWith("pairfree-") == true) ColorFilter.tint(MaterialTheme.colorScheme.onSurface) else null
         )
     }

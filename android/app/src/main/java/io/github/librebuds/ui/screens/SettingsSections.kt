@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.size
+import io.github.librebuds.ui.components.ProductArt
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,6 +78,8 @@ fun DeviceSettingsSections(
     onOpenMultipoint: () -> Unit,
     onRing: (Side, Boolean) -> Unit = { _, _ -> },
     audioOnly: Boolean = true,
+    productShape: String = "generic",
+    profileId: String? = null,
 ) {
     val model = ui.model
     var request by remember { mutableStateOf<PickerRequest?>(null) }
@@ -86,6 +92,11 @@ fun DeviceSettingsSections(
             AdaptiveAudioSection(model, note("adaptiveVolume", "aiConversation"), onChange)
     model.equalizer?.let { picker ->
         StyledList(title = stringResource(R.string.section_equalizer), description = note("equalizer")) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                picker.options.forEach { option ->
+                    FilterChip(selected = picker.current == option.code, onClick = { onChange(SettingChange.EqualizerPreset(option.code)) }, label = { Text(optionLabel(picker, option.code)) })
+                }
+            }
             PickerRow(stringResource(R.string.equalizer_preset), picker, open, live = { it.equalizer }) { onChange(SettingChange.EqualizerPreset(it)) }
             model.customEqualizer?.let { custom -> CustomEqualizerRow(custom, onChange) }
         }
@@ -149,8 +160,41 @@ fun DeviceSettingsSections(
     }
     } else {
     if (model.gestures.isNotEmpty()) {
-        StyledList(title = stringResource(R.string.section_gestures), description = note("gestures")) {
-            model.gestures.forEach { GestureRows(it, onChange, open) }
+        Text(stringResource(R.string.section_gestures), style = MaterialTheme.typography.titleMedium)
+        var side by remember { mutableStateOf(0) }
+        if (model.gestures.any { it.right != null }) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(R.string.left, R.string.right).forEachIndexed { index, label ->
+                Surface(shape = RoundedCornerShape(20.dp), color = if (side == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.weight(1f).clickable { side = index }) {
+                    Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (!ProductArt.useTextOnlyBatteryArt(profileId)) Image(painterResource(ProductArt.bud(index == 0, productShape, profileId)), null, Modifier.size(64.dp))
+                        Text(stringResource(label), color = if (side == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+        }
+        StyledList {
+            model.gestures.filter { it.right != null }.forEach { control ->
+                val selectedSide = side
+                val picker = if (selectedSide == 0) control.left else control.right
+                picker?.let {
+                    PickerRow(stringResource(control.gesture.nameRes()), it, open,
+                        live = { m -> m.gesture(control.subKey)?.let { c -> if (selectedSide == 0) c.left else c.right } }) { value ->
+                        onChange(SettingChange.GestureChange(control.gesture, left = value.takeIf { selectedSide == 0 }, right = value.takeIf { selectedSide == 1 }, inCall = null))
+                    }
+                }
+            }
+        }
+        }
+        if (model.gestures.any { it.right == null || it.inCall != null }) StyledList(title = stringResource(R.string.elite_shared_gestures)) {
+            model.gestures.forEach { control ->
+                if (control.right == null) GestureRows(control, onChange, open)
+                else control.inCall?.let { picker ->
+                    PickerRow(stringResource(R.string.gesture_side, stringResource(control.gesture.nameRes()), stringResource(R.string.in_call)), picker, open,
+                        live = { m -> m.gesture(control.subKey)?.inCall }) { onChange(SettingChange.GestureChange(control.gesture, left = null, right = null, inCall = it)) }
+                }
+            }
         }
     }
     PinchSection(model, note("pinch"), open, onChange)

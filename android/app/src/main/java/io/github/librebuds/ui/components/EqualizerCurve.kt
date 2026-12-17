@@ -5,6 +5,10 @@ package io.github.librebuds.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberUpdatedState
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,9 +28,11 @@ import androidx.compose.ui.unit.dp
 
 /** A read-only, live curve above the existing ten sliders and their PREVIEW/SAVE commands. */
 @Composable
-fun EqualizerCurve(gains: List<Int>, minGain: Int, maxGain: Int) {
+fun EqualizerCurve(gains: List<Int>, minGain: Int, maxGain: Int, onEdit: ((Int, Int) -> Unit)? = null, onCommit: (() -> Unit)? = null) {
     if (gains.isEmpty()) return
     val colors = MaterialTheme.colorScheme
+    val edit = rememberUpdatedState(onEdit)
+    val commit = rememberUpdatedState(onCommit)
     val animated = gains.mapIndexed { index, gain ->
         androidx.compose.runtime.key(index) {
             animateFloatAsState(gain.toFloat(), animationSpec = tween(180), label = "EQ band $index").value
@@ -38,6 +44,19 @@ fun EqualizerCurve(gains: List<Int>, minGain: Int, maxGain: Int) {
                 .fillMaxWidth()
                 .height(180.dp)
                 .padding(horizontal = 6.dp, vertical = 8.dp)
+                .then(if (onEdit == null) Modifier else Modifier.pointerInput(gains.size, minGain, maxGain) {
+                    var band = 0
+                    fun update(y: Float) {
+                        val gain = (maxGain - y.coerceIn(0f, size.height.toFloat()) / size.height.coerceAtLeast(1) * (maxGain - minGain)).roundToInt().coerceIn(minGain, maxGain)
+                        edit.value?.invoke(band, gain)
+                    }
+                    detectDragGestures(onDragStart = { point ->
+                        band = (point.x / size.width.coerceAtLeast(1) * (gains.size - 1)).roundToInt().coerceIn(0, gains.lastIndex)
+                        update(point.y)
+                    }, onDragEnd = { commit.value?.invoke() }, onDragCancel = { commit.value?.invoke() }) { change, _ ->
+                        change.consume(); update(change.position.y)
+                    }
+                })
         ) {
             val width = size.width
             val height = size.height

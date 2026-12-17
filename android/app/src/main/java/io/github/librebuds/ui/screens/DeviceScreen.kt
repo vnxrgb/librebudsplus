@@ -225,7 +225,7 @@ fun DeviceScreen(
                 1, 2 -> {
                     if (ui.state.isConnected) {
                         DeviceSettingsSections(
-                            settings, audioOnly = page == 1, onChange = settingsViewModel::apply,
+                            settings, audioOnly = page == 1, productShape = pair.art, profileId = pair.profileId, onChange = settingsViewModel::apply,
                             onOpenMultipoint = onOpenMultipoint, onRing = settingsViewModel::ring
                         )
                         settings.error?.let { error ->

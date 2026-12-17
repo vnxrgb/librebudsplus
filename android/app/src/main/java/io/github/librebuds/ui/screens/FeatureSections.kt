@@ -245,7 +245,9 @@ private fun CustomEqualizerEditor(preset: CustomPreset, existing: Boolean, onCha
         EqualizerCurve(
             gains = gains.toList(),
             minGain = Equalizer.MIN_GAIN,
-            maxGain = Equalizer.MAX_GAIN
+            maxGain = Equalizer.MAX_GAIN,
+            onEdit = { band, gain -> gains[band] = gain },
+            onCommit = { onChange(SettingChange.CustomEqualizer(preset.id, gains.toList(), currentName(), EqOperation.PREVIEW)) }
         )
         BAND_LABELS.forEachIndexed { band, label ->
             CommittingSlider(

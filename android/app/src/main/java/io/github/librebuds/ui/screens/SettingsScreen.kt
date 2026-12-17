@@ -84,10 +84,12 @@ fun SettingsScreen(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    var category by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    androidx.activity.compose.BackHandler(enabled = category != 0) { category = 0 }
     StyledScaffold(
-        title = stringResource(R.string.settings),
+        title = if (category == 0) stringResource(R.string.settings) else stringResource(listOf(R.string.settings, R.string.elite_appearance, R.string.everyday_popup_settings, R.string.everyday_battery_alerts, R.string.elite_app_controls, R.string.redesign_support)[category]),
         showBackButton = true,
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = { if (category != 0) category = 0 else onNavigateBack() },
         backLabel = backLabel
     ) {
         Column(
@@ -96,7 +98,15 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(screenContentPadding())
         ) {
-            StyledList(title = "Appearance") {
+            if (category == 0) {
+                StyledList {
+                    listOf(R.string.elite_appearance, R.string.everyday_popup_settings, R.string.everyday_battery_alerts, R.string.elite_app_controls, R.string.redesign_support).forEachIndexed { index, label ->
+                        StyledListItem(name = stringResource(label), onClick = { category = index + 1 })
+                    }
+                }
+            }
+            if (category == 1) {
+            StyledList(title = stringResource(R.string.elite_appearance)) {
                 StyledToggle(
                     label = stringResource(R.string.amoled_black),
                     description = stringResource(R.string.amoled_black_description),
@@ -135,8 +145,10 @@ fun SettingsScreen(
                     }
                 }
             }
-            EverydayPreferences(popupEnabled, onPopupEnabledChange, overlay)
-            StyledList(title = "App controls") {
+            }
+            if (category == 2 || category == 3) EverydayPreferences(popupEnabled, onPopupEnabledChange, overlay, batteryOnly = category == 3)
+            if (category == 4) {
+            StyledList(title = stringResource(R.string.elite_app_controls)) {
                 StyledToggle(
                     label = stringResource(R.string.show_off_mode),
                     checked = showOffMode,
@@ -176,6 +188,8 @@ fun SettingsScreen(
                     PermissionHintRow(overlay.hint, onOpenAppInfo)
                 }
             }
+            }
+            if (category == 5) {
             deviceInfo?.let { io.github.librebuds.ui.components.AboutCard(it.getOrNull(0), it.getOrNull(1), it.getOrNull(2)) }
             StyledList(title = stringResource(R.string.redesign_support)) {
                 // Share hands the redacted export to another app; save keeps it as a file the person picks.
@@ -192,12 +206,13 @@ fun SettingsScreen(
                     description = stringResource(R.string.license_gpl)
                 )
             }
+            }
         }
     }
 }
 
 @Composable
-private fun EverydayPreferences(popupEnabled: Boolean, onPopupEnabledChange: (Boolean) -> Unit, overlay: OverlayAccess) {
+private fun EverydayPreferences(popupEnabled: Boolean, onPopupEnabledChange: (Boolean) -> Unit, overlay: OverlayAccess, batteryOnly: Boolean) {
     val context = LocalContext.current
     val preferences = remember(context) { AppPreferences(context) }
     var duration by remember { mutableStateOf(preferences.popupDurationSeconds) }
@@ -207,7 +222,7 @@ private fun EverydayPreferences(popupEnabled: Boolean, onPopupEnabledChange: (Bo
     var charged by remember { mutableStateOf(preferences.chargeCompleteAlerts) }
     var imbalance by remember { mutableStateOf(preferences.batteryImbalanceAlerts) }
     var haptics by remember { mutableStateOf(preferences.noiseHaptics) }
-    StyledList(title = stringResource(R.string.everyday_popup_settings)) {
+    if (!batteryOnly) StyledList(title = stringResource(R.string.everyday_popup_settings)) {
                 StyledToggle(
                     label = stringResource(R.string.unified_connection_popup),
                     description = stringResource(R.string.unified_connection_popup_description),
@@ -239,7 +254,7 @@ private fun EverydayPreferences(popupEnabled: Boolean, onPopupEnabledChange: (Bo
         StyledToggle(label = stringResource(R.string.everyday_haptics), checked = haptics,
             onCheckedChange = { haptics = it; preferences.noiseHaptics = it })
     }
-    StyledList(title = stringResource(R.string.everyday_battery_alerts)) {
+    if (batteryOnly) StyledList(title = stringResource(R.string.everyday_battery_alerts)) {
         StyledToggle(label = stringResource(R.string.everyday_low_battery), checked = low,
             description = stringResource(R.string.everyday_low_battery_description),
             onCheckedChange = { low = it; preferences.lowBatteryAlerts = it })
