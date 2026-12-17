@@ -311,8 +311,12 @@ class PopupWindow(
         }
         slot.visibility = View.VISIBLE
         if (model.profileId in HuaweiMedia.models) {
-            slot.layoutParams = slot.layoutParams.apply { height = (124 * context.resources.displayMetrics.density).toInt() }
-            officialArt = Huawei6iAnimation(context, slot,model.profileId,ProductArt.hero(model.art,model.profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(model.profileId) } ?: android.R.color.transparent)
+            slot.layoutParams = slot.layoutParams.apply { height = (108 * context.resources.displayMetrics.density).toInt() }
+            officialArt = Huawei6iAnimation(
+                context, slot, model.profileId,
+                ProductArt.hero(model.art, model.profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(model.profileId) } ?: android.R.color.transparent,
+                listOf(R.id.popup_left_art, R.id.popup_right_art, R.id.popup_case_art).map { mView.findViewById<ImageView>(it) }
+            )
             return
         }
         // Each image lines up with its own battery reading below.
@@ -467,7 +471,13 @@ class PopupWindow(
             progressBackgroundTintList = ColorStateList.valueOf(palette.track)
         }
         val charging = known && battery.status == BatteryStatus.CHARGING
-        text.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (charging) R.drawable.ic_charging else 0, 0)
+        // A fixed-size charging mark cannot change the height of a battery column.
+        val chargeIcon = if (charging) context.getDrawable(R.drawable.ic_charging)?.mutate()?.apply {
+            val size = (12 * context.resources.displayMetrics.density).toInt()
+            setBounds(0, 0, size, size)
+            setTint(palette.text)
+        } else null
+        text.setCompoundDrawablesRelative(null, null, chargeIcon, null)
     }
 
     override fun close() {

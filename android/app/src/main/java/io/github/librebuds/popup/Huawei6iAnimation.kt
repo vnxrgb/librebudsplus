@@ -28,7 +28,7 @@ internal fun huawei6iColor(subModelId: Int?): String = when (subModelId) {
 /** Original Huawei frames decoded as animated WebP. No GPU model, audio focus or runtime network.
  * State changes cancel old decode jobs; the native drawable stops when the popup closes.
  */
-internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout, private val profile: String, private val fallback: Int) {
+internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout, private val profile: String, private val fallback: Int, private val partViews: List<ImageView> = emptyList()) {
     private val handler = Handler(Looper.getMainLooper())
     private val image = ImageView(context).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
@@ -37,13 +37,16 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
     }
     private var generation = 0
     private var job: Future<*>? = null
+    private var partJob: Future<*>? = null
     private var closed = false
     private var color: String? = null
     private var subModel: Int? = null
     private var connectedState: Boolean? = null
     private var playing: AnimatedImageDrawable? = null
     private val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == "official_media_revision" && !closed && playing == null) {
+        if (key == "official_media_revision" && !closed) {
+            loadParts(generation)
+            if (playing != null) return@OnSharedPreferenceChangeListener
             val token = generation
             val state = connectedState ?: return@OnSharedPreferenceChangeListener
             val c = color ?: return@OnSharedPreferenceChangeListener
@@ -66,6 +69,8 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
         connectedState = connected
         color = nextColor
         val token = ++generation
+        partViews.forEach { it.setImageDrawable(null); it.visibility = View.GONE }
+        loadParts(token)
         job?.cancel(true)
         stopDrawable()
         if (!ValueAnimator.areAnimatorsEnabled()) {
@@ -74,6 +79,32 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
         }
         // Use Huawei’s persistent product rotation, not the long first-pairing reveal.
         load(token, nextColor, if (connected) "connected" else "detect", true)
+    }
+
+    // The animation is a product preview, not a positional battery diagram.
+    // Give each readout a separate, color-matched component icon.
+    private fun loadParts(token: Int) {
+        if (partViews.size != 3) return
+        partJob?.cancel(true)
+        val id = subModel
+        partJob = worker.submit {
+            val images = listOf("left.png", "right.png", "case.png").map { name ->
+                HuaweiMedia.bitmap(context, profile, id, name, 96)
+                    ?: when (name) {
+                        "left.png" -> HuaweiMedia.bitmap(context, profile, id, "find_left.png", 96)
+                        "right.png" -> HuaweiMedia.bitmap(context, profile, id, "find_right.png", 96)
+                        else -> null
+                    }
+            }
+            handler.post {
+                if (closed || token != generation) return@post
+                val complete = images.all { it != null }
+                partViews.zip(images).forEach { (view, bitmap) ->
+                    view.setImageBitmap(bitmap)
+                    view.visibility = if (complete) View.VISIBLE else View.GONE
+                }
+            }
+        }
     }
 
     private fun load(token: Int, color: String, state: String, repeat: Boolean) {
@@ -135,6 +166,9 @@ internal class Huawei6iAnimation(private val context: Context, slot: FrameLayout
         generation++
         job?.cancel(true)
         job = null
+        partJob?.cancel(true)
+        partJob = null
+        partViews.forEach { it.setImageDrawable(null); it.visibility = View.GONE }
         stopDrawable()
         handler.removeCallbacksAndMessages(null)
     }

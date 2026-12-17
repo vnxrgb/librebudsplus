@@ -393,6 +393,7 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
                     val active = ringing[side] == true
                     Column(
                         modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
@@ -400,7 +401,7 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
                             style = MaterialTheme.typography.labelMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        OfficialArtwork(profileId,address,if (side == Side.LEFT) "find_left.png" else "find_right.png",null,Modifier.size(70.dp))
+                        OfficialArtwork(profileId,address,if (side == Side.LEFT) "find_left.png" else "find_right.png",null, Modifier.size(86.dp))
                         if (active) {
                             FilledTonalButton(
                                 onClick = { onRing(side, false) },
