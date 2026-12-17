@@ -1,6 +1,8 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.ui.screens
 
+import io.github.librebuds.ui.components.OfficialArtwork
+import io.github.librebuds.media.HuaweiMedia
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -27,6 +29,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -46,14 +52,32 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import io.github.librebuds.R
 import io.github.librebuds.state.LinkState
+import io.github.librebuds.state.PairHistory
+import io.github.librebuds.state.AppPreferences
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import io.github.librebuds.ui.components.SoundProfilesPanel
 import io.github.librebuds.ui.DeviceViewModel
 import io.github.librebuds.ui.PairRow
 import io.github.librebuds.ui.SettingsViewModel
-import io.github.librebuds.ui.components.AboutCard
 import io.github.librebuds.ui.components.BatteryView
 import io.github.librebuds.ui.components.NoiseControlSettings
 import io.github.librebuds.ui.components.QuickActionsPanel
-import io.github.librebuds.ui.components.PremiumSegmentedTabs
+import io.github.librebuds.ui.components.EliteNavigation
+import io.github.librebuds.ui.components.ProductArt
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.BorderStroke
 import io.github.librebuds.ui.components.StyledButton
 import io.github.librebuds.ui.components.StyledIconButton
 import io.github.librebuds.ui.components.StyledScaffold
@@ -109,14 +133,18 @@ fun DeviceScreen(
     onOpenSettings: () -> Unit,
     onOpenMultipoint: () -> Unit
 ) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val settings by settingsViewModel.ui.collectAsStateWithLifecycle()
     val batteries = ui.state.battery.toUiBatteries()
     var selectedPage by rememberSaveable(pair.address) { mutableIntStateOf(0) }
     val address = pair.address
     // Again once the phone has the pair: picked while still in its case, it then becomes the service's choice.
-    LaunchedEffect(address, pair.connected) { onShown() }
+    LaunchedEffect(address, pair.connected) { onShown(); HuaweiMedia.request(context,pair.profileId,HuaweiMedia.color(context,pair.profileId,address)) }
     val current = address.equals(ui.state.address, ignoreCase = true)
+    val mediaRevision by HuaweiMedia.revisions.collectAsState()
+    val mediaColor = remember(address,pair.profileId,mediaRevision) { HuaweiMedia.color(context,pair.profileId,address) }
     val notice = linkNotice(current, pair.connected, ui.state.link)
 
     StyledScaffold(
@@ -124,7 +152,7 @@ fun DeviceScreen(
         showBackButton = true,
         onNavigateBack = onNavigateBack,
         backLabel = backLabel,
-        actionButtons = listOf { backdrop ->
+        actionButtons = if (current) emptyList() else listOf { backdrop ->
             StyledIconButton(
                 icon = Icons.Filled.Settings,
                 backdrop = backdrop,
@@ -132,10 +160,13 @@ fun DeviceScreen(
             )
         }
     ) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .weight(1f)
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .verticalScroll(key(selectedPage) { rememberScrollState() })
                 .padding(screenContentPadding()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -147,94 +178,74 @@ fun DeviceScreen(
                     onTakeOver = viewModel::takeOver
                 )
             }
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(stringResource(R.string.phone_link_status, stringResource(
-                        if (pair.connected || (current && ui.state.isConnected)) R.string.buds_connected else R.string.not_connected
-                    )), style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.control_link_status, stringResource(
-                        if (!current) R.string.not_connected else when (ui.state.link) {
-                            LinkState.CONNECTED -> R.string.buds_connected
-                            LinkState.CONNECTING -> R.string.connecting
-                            LinkState.TAKEN_OVER -> R.string.controlled_by_other
-                            LinkState.DISCONNECTED -> R.string.not_connected
-                        }
-                    )), style = MaterialTheme.typography.bodySmall)
-                }
+            val lastConnection = PairHistory(context).all()[address.uppercase()]
+            if (lastConnection != null && !(current && ui.state.isConnected)) {
+                Text(
+                    stringResource(R.string.everyday_last_connected, DateUtils.getRelativeTimeSpanString(lastConnection).toString()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             if (!current) return@Column
-            // A clear three-part product interface replaces one endless settings page.
-            PremiumSegmentedTabs(
-                labels = listOf(
-                    stringResource(R.string.device_tab_home),
-                    stringResource(R.string.device_tab_controls),
-                    stringResource(R.string.device_tab_details)
-                ),
-                selected = selectedPage,
-                onSelect = { selectedPage = it }
-            )
-            when (selectedPage) {
+            Crossfade(targetState = selectedPage, label = "device page") { page ->
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            when (page) {
                 0 -> {
-                    if (batteries.isNotEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(24.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.device_battery_status),
-                                            style = MaterialTheme.typography.titleSmall
-                                        )
-                                        Text(
-                                            text = pair.model ?: stringResource(R.string.unknown_model),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(if (ui.state.isConnected) R.string.buds_connected else R.string.not_connected),
-                                            style = MaterialTheme.typography.labelSmallEmphasized,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(32.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(
+                                    if (ui.state.isConnected) Color(0xFF48BD80) else MaterialTheme.colorScheme.onSurfaceVariant))
+                                Text(stringResource(if (ui.state.isConnected) R.string.buds_connected else R.string.not_connected),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (!ProductArt.useTextOnlyBatteryArt(pair.profileId) || pair.profileId in HuaweiMedia.models) {
+                                Box(Modifier.fillMaxWidth().height(122.dp)
+                                    .clip(RoundedCornerShape(26.dp))
+                                    .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), Color.Transparent))),
+                                    contentAlignment = Alignment.Center) {
+                                    OfficialArtwork(pair.profileId, address, if (context.resources.configuration.smallestScreenWidthDp >= 600) "tablet.png" else "product.png", ProductArt.hero(pair.art, pair.profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(pair.profileId) }, Modifier.size(150.dp))
+                                }
+                            }
+                            if (batteries.isNotEmpty()) BatteryView(batteries, pair.art, pair.profileId, address)
+                            val profile = pair.profileId
+                            if (profile != null && profile in HuaweiMedia.models) {
+                                val choices = remember(profile,mediaRevision) { HuaweiMedia.colors(context,profile) }
+                                if (choices.isNotEmpty()) {
+                                    Text(stringResource(R.string.huawei_color),style = MaterialTheme.typography.labelSmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        FilterChip(selected = !HuaweiMedia.manual(context,profile,address),onClick = { HuaweiMedia.chooseColor(context,profile,address,null) },label = { Text(stringResource(R.string.huawei_color_auto)) })
+                                        choices.forEach { id ->
+                                            val label = if(profile=="freebuds-6i") when(id) { 1 -> stringResource(R.string.huawei_color_white); 2 -> stringResource(R.string.huawei_color_black); 7 -> stringResource(R.string.huawei_color_purple); else -> "%02X".format(id) } else "%02X".format(id)
+                                            FilterChip(selected = HuaweiMedia.manual(context,profile,address) && mediaColor==id,onClick = { HuaweiMedia.chooseColor(context,profile,address,id) },label = { Text(label) })
+                                        }
                                     }
                                 }
-                                BatteryView(batteries, pair.art, pair.profileId)
                             }
                         }
                     }
                     if (ui.state.isConnected && "anc" in ui.state.capabilities) {
                         Surface(
-                            shape = RoundedCornerShape(24.dp),
+                            shape = RoundedCornerShape(30.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(Modifier.padding(14.dp)) {
+                            Column(Modifier.padding(12.dp)) {
                                 NoiseControlSettings(
                                     selected = ui.selectedNoiseMode,
                                     modes = offeredModes(ui.listedModes, showOffMode),
-                                    onSelected = viewModel::selectNoiseMode
+                                    onSelected = { mode ->
+                                        if (AppPreferences(context).noiseHaptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        viewModel.selectNoiseMode(mode)
+                                    }
                                 )
                             }
                         }
@@ -243,6 +254,7 @@ fun DeviceScreen(
                         }
                     }
                     if (ui.state.isConnected) {
+                        SoundProfilesPanel(ui.state, settings.model, ui.listedModes)
                         QuickActionsPanel(settings.model, onChange = settingsViewModel::apply, onOpenMultipoint = onOpenMultipoint)
                     }
                     ui.error?.let { error ->
@@ -253,10 +265,10 @@ fun DeviceScreen(
                         )
                     }
                 }
-                1 -> {
+                1, 2 -> {
                     if (ui.state.isConnected) {
                         DeviceSettingsSections(
-                            settings, onChange = settingsViewModel::apply,
+                            settings, audioOnly = page == 1, productShape = pair.art, profileId = pair.profileId, address = address, onChange = settingsViewModel::apply,
                             onOpenMultipoint = onOpenMultipoint, onRing = settingsViewModel::ring
                         )
                         settings.error?.let { error ->
@@ -275,8 +287,12 @@ fun DeviceScreen(
                         )
                     }
                 }
-                else -> AboutCard(ui.state.device.model, ui.state.device.firmware, ui.state.device.serial)
+                else -> Unit
             }
+            }
+            }
+        }
+        if (current) EliteNavigation(selectedPage, { selectedPage = it }, onOpenSettings)
         }
     }
 }

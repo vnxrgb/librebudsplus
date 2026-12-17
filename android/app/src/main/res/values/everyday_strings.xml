@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="everyday_popup_settings">Popup preferences</string>
+    <string name="everyday_popup_duration">Popup duration</string>
+    <string name="everyday_default">Default</string>
+    <string name="everyday_seconds">%1$d seconds</string>
+    <string name="everyday_landscape">Hide popup in landscape</string>
+    <string name="everyday_lock_screen">Hide connection popup on lock screen</string>
+    <string name="everyday_haptics">Noise control haptics</string>
+    <string name="everyday_battery_alerts">Battery alerts</string>
+    <string name="everyday_low_battery">Low battery alerts</string>
+    <string name="everyday_low_battery_description">At 20%, 10% and 5% while discharging.</string>
+    <string name="everyday_charge_complete">Earbud charging complete</string>
+    <string name="everyday_imbalance">Battery imbalance alerts</string>
+    <string name="everyday_imbalance_description">When the reported left/right difference crosses 25 percentage points.</string>
+    <string name="everyday_low_battery_message">%1$s earbud: %2$d%% remaining</string>
+    <string name="everyday_charge_message">%1$s earbud is fully charged</string>
+    <string name="everyday_imbalance_message">Battery imbalance: L %1$d%% · R %2$d%%</string>
+    <string name="everyday_last_connected">Last connected: %1$s</string>
+    <string name="everyday_sound_profiles">Sound profiles</string>
+    <string name="everyday_profiles_description">One-tap sound settings. Customize to save current ANC, EQ and latency for this model.</string>
+    <string name="everyday_music">Music</string>
+    <string name="everyday_gaming">Gaming</string>
+    <string name="everyday_travel">Travel</string>
+    <string name="everyday_work">Work</string>
+    <string name="everyday_custom_profile">Custom settings</string>
+    <string name="everyday_customize">Customize</string>
+    <string name="everyday_applying">Applying profile…</string>
+    <string name="everyday_profile_applied">Profile applied</string>
+    <string name="everyday_profile_failed">Could not apply all supported settings.</string>
+    <string name="everyday_profile_save_description">Save your current noise control, ANC level, equalizer preset and low latency to this profile, or restore its default.</string>
+    <string name="everyday_save_current">Save current</string>
+    <string name="everyday_reset">Reset</string>
+    <string name="everyday_eq_tile">Earbud EQ</string>
+    <string name="everyday_eq_tile_unavailable">Connect earbuds</string>
+    <string name="everyday_eq_tile_switching">Switching…</string>
+</resources>

@@ -82,6 +82,17 @@ class ProductArtTest {
     }
 
     @Test
+    fun freebuds6iUsesDedicatedBlackArtwork() {
+        assertEquals(R.drawable.battery_bud_left_freebuds_6i, ProductArt.bud(true, "stem", "freebuds-6i"))
+        assertEquals(R.drawable.battery_bud_right_freebuds_6i, ProductArt.bud(false, "stem", "freebuds-6i"))
+        assertEquals(R.drawable.thumb_buds_freebuds_6i, ProductArt.thumbnail("stem", "freebuds-6i"))
+        assertEquals(R.drawable.battery_case_freebuds_6i, ProductArt.case("freebuds-6i"))
+        assertEquals(R.drawable.hero_freebuds_6i, ProductArt.hero("stem", "freebuds-6i"))
+        assertNotEquals(ProductArt.thumbnail("stem", "freebuds-pro-5"), ProductArt.thumbnail("stem", "freebuds-6i"))
+        assertEquals(ProductArt.thumbnail("stem", "freebuds-pro-5"), ProductArt.hero("stem", "freebuds-pro-5"))
+    }
+
+    @Test
     fun freebudsPro5GetsItsOwnRendersRegardlessOfShape() {
         assertEquals(R.drawable.battery_bud_left_freebuds_pro_5, ProductArt.bud(true, "stem", "freebuds-pro-5"))
         assertEquals(R.drawable.battery_bud_right_freebuds_pro_5, ProductArt.bud(false, "stem", "freebuds-pro-5"))

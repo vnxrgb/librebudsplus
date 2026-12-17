@@ -20,6 +20,7 @@
 
 package io.github.librebuds.popup
 
+import io.github.librebuds.media.HuaweiMedia
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
@@ -46,19 +47,29 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ProgressBar
+import android.graphics.drawable.GradientDrawable
+import io.github.librebuds.ui.components.ProductArt
+import io.github.librebuds.ui.theme.SurfacePalette
 import androidx.core.graphics.get
 import io.github.librebuds.LibreBudsApp
 import io.github.librebuds.R
 import io.github.librebuds.ui.model.Battery
 import io.github.librebuds.ui.model.BatteryComponent
 import io.github.librebuds.ui.model.BatteryStatus
+import io.github.librebuds.state.BudsState
+import io.github.librebuds.ui.model.NoiseControlMode
+import io.github.librebuds.ui.model.quickNoiseButtons
+import io.github.librebuds.ui.model.quickNoiseModes
+import io.github.librebuds.ui.model.matchesNoiseTarget
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
  * The case-open popup: a card at the bottom of the screen with the model name, its artwork and the
- * left/right/case battery. It only shows information; it never connects to or takes over the earbuds.
+ * left/right/case battery and noise controls for an existing connection. It never connects to or takes over the earbuds.
  * All calls must come from the main thread.
  */
 @SuppressLint("InflateParams", "ClickableViewAccessibility")
@@ -75,6 +86,8 @@ class PopupWindow(
     private var stateCollector: Job? = null
     private var model: PopupModel? = null
     private var clip: ClipPlayer? = null
+    private var officialArt: Huawei6iAnimation? = null
+    private var switchingMode = false
 
     override val isOpen: Boolean
         get() = mView.parent != null && !isClosing
@@ -96,10 +109,8 @@ class PopupWindow(
         type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         format = PixelFormat.TRANSLUCENT
         gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        dimAmount = 0.3f
-        flags = WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-            WindowManager.LayoutParams.FLAG_FULLSCREEN or
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        dimAmount = 0.18f
+        flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_DIM_BEHIND or
             // The clip plays on a TextureView, which draws nothing without hardware acceleration.
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
@@ -112,7 +123,7 @@ class PopupWindow(
         val layoutInflater = this.context.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
         mView = layoutInflater.inflate(R.layout.popup_window, null)
         mParams.x = 0
-        mParams.y = 0
+        mParams.y = (12 * this.context.resources.displayMetrics.density).toInt()
 
         mView.setOnClickListener {
             close()
@@ -121,14 +132,6 @@ class PopupWindow(
         mView.findViewById<ImageButton>(R.id.close_button).setOnClickListener {
             close()
         }
-
-        @Suppress("DEPRECATION")
-        mView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
 
         // A tap on the dimmed area above the card arrives as ACTION_OUTSIDE (FLAG_WATCH_OUTSIDE_TOUCH).
         mView.setOnTouchListener { _, event ->
@@ -150,23 +153,26 @@ class PopupWindow(
                 mView.findViewById<TextView>(R.id.name).text = model.title
                 showStatus(model.connected)
                 showBatteries(model.batteries)
-                showArt(art)
+                applyPalette()
+                showProduct(model)
+                mView.findViewById<View>(R.id.quick_noise_row).visibility = View.GONE
 
                 // Off screen until the slide-in starts, so the first frame never shows the card in place.
                 mView.translationY = mView.resources.displayMetrics.heightPixels.toFloat()
-                mView.alpha = 1f
+                mView.alpha = 0f
                 mWindowManager.addView(mView, mParams)
                 slideInOnFirstDraw()
+                officialArt?.show(model.connected, model.subModelId)
 
                 collectState()
 
-                autoCloseRunnable = Runnable { close() }
-                autoCloseHandler.postDelayed(autoCloseRunnable!!, POPUP_AUTO_CLOSE_MILLIS)
+                restartAutoClose()
                 return true
             }
             return false
         } catch (e: Exception) {
-            Log.e("PopupWindow", "Error opening popup: ${e.message}")
+            Log.e("PopupWindow", "Error opening popup: ${e.message}", e)
+            LibreBudsApp.from(context).eventLog.record("PopupWindow", "open failed: ${e.javaClass.simpleName}")
             removeView()
             onCloseCallback()
             return false
@@ -185,9 +191,9 @@ class PopupWindow(
             override fun onPreDraw(): Boolean {
                 mView.viewTreeObserver.removeOnPreDrawListener(this)
                 if (isClosing) return true
-                val from = mView.height.toFloat().takeIf { it > 0f } ?: mView.resources.displayMetrics.heightPixels.toFloat()
+                val from = (mView.height * 0.22f).coerceAtLeast(24f)
                 mView.translationY = from
-                ObjectAnimator.ofPropertyValuesHolder(mView, PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, from, 0f)).apply {
+                ObjectAnimator.ofPropertyValuesHolder(mView, PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, from, 0f), PropertyValuesHolder.ofFloat(View.ALPHA, 0f, 1f), PropertyValuesHolder.ofFloat(View.SCALE_X, 0.98f, 1f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.98f, 1f)).apply {
                     duration = SLIDE_IN_MILLIS
                     interpolator = DecelerateInterpolator()
                     start()
@@ -199,15 +205,22 @@ class PopupWindow(
 
     /** Replaces the shown model, for example with the exact battery once the earbuds connected. */
     fun update(model: PopupModel) {
+        val previous = this.model
         this.model = model
         if (!isOpen) return
+        if (previous?.connected != model.connected || previous?.subModelId != model.subModelId) {
+            officialArt?.show(model.connected, model.subModelId)
+        }
         mView.findViewById<TextView>(R.id.name).text = model.title
         showStatus(model.connected)
         showBatteries(model.batteries)
     }
 
     private fun showStatus(connected: Boolean) {
-        mView.findViewById<TextView>(R.id.status).setText(if (connected) R.string.popup_connected else R.string.connecting)
+        mView.findViewById<TextView>(R.id.status).apply {
+            setText(if (connected) R.string.popup_connected else R.string.connecting)
+            setTextColor(if (connected) SurfacePalette(context).accent else SurfacePalette(context).secondary)
+        }
     }
 
     /** Follows the live connection while open; the beacon values stay until the earbuds connect. */
@@ -217,8 +230,126 @@ class PopupWindow(
         stateCollector = app.appScope.launch {
             app.repository.state.collect { state ->
                 model?.let { update(it.withState(state)) }
+                renderNoiseControls(state)
             }
         }
+    }
+
+    private fun restartAutoClose() {
+        autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
+        autoCloseRunnable = Runnable { close() }
+        val seconds = io.github.librebuds.state.AppPreferences(context).popupDurationSeconds
+        autoCloseHandler.postDelayed(autoCloseRunnable!!, if (seconds == 0) POPUP_AUTO_CLOSE_MILLIS else seconds * 1000L)
+    }
+
+    private fun renderNoiseControls(state: BudsState) {
+        if (!isOpen) return
+        val row = mView.findViewById<View>(R.id.quick_noise_row)
+        val modes = quickNoiseModes(context, state).takeIf { model?.profileId == state.profileId }.orEmpty()
+        row.visibility = if (modes.isEmpty()) View.GONE else View.VISIBLE
+        if (modes.isEmpty()) return
+        val selected = NoiseControlMode.of(state.anc)
+        val app = LibreBudsApp.from(context)
+        quickNoiseButtons.forEach { button ->
+            val target = mView.findViewById<LinearLayout>(button.container)
+            target.visibility = if (button.mode in modes) View.VISIBLE else View.GONE
+            val active = selected == button.mode
+            target.isSelected = active
+            val palette = SurfacePalette(context)
+            target.background = if (active) GradientDrawable().apply {
+                setColor((palette.accent and 0x00FFFFFF) or 0x30000000)
+                cornerRadius = 28 * context.resources.displayMetrics.density
+            } else null
+            val color = if (active) palette.accent else palette.text
+            target.findViewById<ImageView>(button.icon).setColorFilter(color)
+            target.findViewById<TextView>(button.label).setTextColor(color)
+            target.isEnabled = !switchingMode
+            target.setOnClickListener {
+                if (switchingMode || !matchesNoiseTarget(app.repository.state.value, state.address, state.profileId)) return@setOnClickListener
+                restartAutoClose()
+                if (active) return@setOnClickListener
+                if (io.github.librebuds.state.AppPreferences(context).noiseHaptics) target.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                switchingMode = true
+                autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
+                renderNoiseControls(app.repository.state.value)
+                app.appScope.launch {
+                    try {
+                        if (matchesNoiseTarget(app.repository.state.value, state.address, state.profileId)) {
+                            app.repository.setAnc(button.mode.anc).onFailure { Log.w("PopupWindow", "Noise control command failed", it) }
+                        }
+                    } finally {
+                        switchingMode = false
+                        if (isOpen) {
+                            renderNoiseControls(app.repository.state.value)
+                            restartAutoClose()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun applyPalette() {
+        val palette = SurfacePalette(context)
+        val card = mView.findViewById<View>(R.id.popup_card)
+        card.background = GradientDrawable().apply {
+            setColor(palette.surface)
+            cornerRadius = 32 * context.resources.displayMetrics.density
+        }
+        mView.findViewById<TextView>(R.id.name).setTextColor(palette.text)
+        mView.findViewById<ImageButton>(R.id.close_button).setColorFilter(palette.secondary)
+    }
+
+    private fun showProduct(model: PopupModel) {
+        releasePlayer()
+        stopOfficialArt()
+        val slot = mView.findViewById<FrameLayout>(R.id.popup_art)
+        slot.removeAllViews()
+        if (ProductArt.useTextOnlyBatteryArt(model.profileId) && model.profileId !in HuaweiMedia.models) {
+            slot.visibility = View.GONE
+            return
+        }
+        slot.visibility = View.VISIBLE
+        if (model.profileId in HuaweiMedia.models) {
+            slot.layoutParams = slot.layoutParams.apply { height = (108 * context.resources.displayMetrics.density).toInt() }
+            officialArt = Huawei6iAnimation(
+                context, slot, model.profileId,
+                ProductArt.hero(model.art, model.profileId).takeUnless { ProductArt.useTextOnlyBatteryArt(model.profileId) } ?: android.R.color.transparent,
+                listOf(R.id.popup_left_art, R.id.popup_right_art, R.id.popup_case_art).map { mView.findViewById<ImageView>(it) }
+            )
+            return
+        }
+        // Each image lines up with its own battery reading below.
+        val density = context.resources.displayMetrics.density
+        val parts = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+            clipChildren = false
+            clipToPadding = false
+        }
+        val resources = listOf(
+            ProductArt.bud(true, model.art, model.profileId),
+            ProductArt.bud(false, model.art, model.profileId),
+            ProductArt.case(model.profileId)
+        )
+        resources.forEach { resource ->
+            val image = ImageView(context).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageResource(resource)
+                setPadding((4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt())
+                cameraDistance = 1000f * density
+            }
+            parts.addView(image, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+
+        }
+        slot.addView(parts, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun stopOfficialArt() {
+        officialArt?.close()
+        officialArt = null
     }
 
     private fun showArt(art: PopupArt) {
@@ -330,21 +461,36 @@ class PopupWindow(
         val known = battery != null && battery.status != BatteryStatus.DISCONNECTED
         val level = if (known) context.getString(R.string.percent, battery.level) else context.getString(R.string.battery_unknown)
         val text = mView.findViewById<TextView>(viewId)
+        val palette = SurfacePalette(context)
         text.text = context.getString(R.string.popup_battery, context.getString(labelRes), level)
+        text.setTextColor(palette.text)
+        val barId = when (viewId) { R.id.left_battery -> R.id.elite_left_progress; R.id.right_battery -> R.id.elite_right_progress; else -> R.id.elite_case_progress }
+        mView.findViewById<ProgressBar>(barId).apply {
+            progress = if (known) battery!!.level.coerceIn(0, 100) else 0
+            progressTintList = ColorStateList.valueOf(if (known && battery!!.level <= 20) 0xFFE76B70.toInt() else 0xFF44B87D.toInt())
+            progressBackgroundTintList = ColorStateList.valueOf(palette.track)
+        }
         val charging = known && battery.status == BatteryStatus.CHARGING
-        text.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (charging) R.drawable.ic_charging else 0, 0)
+        // A fixed-size charging mark cannot change the height of a battery column.
+        val chargeIcon = if (charging) context.getDrawable(R.drawable.ic_charging)?.mutate()?.apply {
+            val size = (12 * context.resources.displayMetrics.density).toInt()
+            setBounds(0, 0, size, size)
+            setTint(palette.text)
+        } else null
+        text.setCompoundDrawablesRelative(null, null, chargeIcon, null)
     }
 
     override fun close() {
         try {
             if (isClosing || mView.parent == null) return
             isClosing = true
+            stopOfficialArt()
 
             autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
             stateCollector?.cancel()
             stateCollector = null
 
-            ObjectAnimator.ofFloat(mView, "translationY", mView.height.toFloat()).apply {
+            ObjectAnimator.ofPropertyValuesHolder(mView, PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, mView.translationY, mView.height * 0.32f), PropertyValuesHolder.ofFloat(View.ALPHA, mView.alpha, 0f)).apply {
                 duration = SLIDE_IN_MILLIS
                 interpolator = AccelerateInterpolator()
                 addListener(object : AnimatorListenerAdapter() {
@@ -366,6 +512,7 @@ class PopupWindow(
 
     private fun removeView() {
         autoCloseRunnable?.let { autoCloseHandler.removeCallbacks(it) }
+        stopOfficialArt()
         releasePlayer()
         stateCollector?.cancel()
         stateCollector = null
@@ -380,6 +527,6 @@ class PopupWindow(
 
     private companion object {
         /** LibrePods' popup slides in and out in 500 ms. */
-        const val SLIDE_IN_MILLIS = 500L
+        const val SLIDE_IN_MILLIS = 260L
     }
 }

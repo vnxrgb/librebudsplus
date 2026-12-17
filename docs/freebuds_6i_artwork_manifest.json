@@ -1,0 +1,26 @@
+{
+  "left_right": {
+    "url": "https://img01.huaweifile.com/eu/uk/huawei/uomcdn/GBHW/pms/202405/gbom/6942103123542/group/800_800_D312C89CC440F13D741587284E96399E.png",
+    "sha256": "d7d6a6ecb323490a64772be586207c4a9cadcfcb78f4bdfe4e00507e0e7c88fa",
+    "size": [
+      800,
+      800
+    ]
+  },
+  "closed_case": {
+    "url": "https://img01.huaweifile.com/eu/uk/huawei/uomcdn/GBHW/pms/202405/gbom/6942103123542/group/800_800_B6B77D99DBFE0DD39E651C5962EE4BE0.png",
+    "sha256": "8a49d92d2f76204b3974d67421a5829957917bc82a1d4664f4743f88915811f7",
+    "size": [
+      800,
+      800
+    ]
+  },
+  "open_case": {
+    "url": "https://img01.huaweifile.com/sg/ms/ph/pms/uomcdn/PH_HW_B2B2C/pms/202407/gbom/6942103123542/800_800_020B865C0EC8AD5F601C67FA5A34446Bmp.png",
+    "sha256": "4b4e3d4a17dbfc6743316620986697b0b78fd8bfab22525d2f687209cfabe376",
+    "size": [
+      800,
+      800
+    ]
+  }
+}

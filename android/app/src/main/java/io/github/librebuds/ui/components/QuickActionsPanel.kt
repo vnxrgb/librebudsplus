@@ -12,6 +12,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +43,8 @@ private data class Shortcut(
     val name: String,
     val detail: String,
     val active: Boolean,
+    val icon: Int,
+    val toggle: Boolean = false,
     val onClick: () -> Unit
 )
 
@@ -50,6 +62,8 @@ fun QuickActionsPanel(
                 name = stringResource(R.string.quick_wear_detection),
                 detail = stringResource(if (enabled) R.string.on else R.string.off),
                 active = enabled,
+                icon = R.drawable.elite_wear,
+                toggle = true,
                 onClick = { onChange(SettingChange.Wear(!enabled)) }
             ))
         }
@@ -58,6 +72,8 @@ fun QuickActionsPanel(
                 name = stringResource(if (model.dynamicLatency) R.string.dynamic_latency else R.string.low_latency),
                 detail = stringResource(if (enabled) R.string.on else R.string.off),
                 active = enabled,
+                icon = R.drawable.elite_latency,
+                toggle = true,
                 onClick = { onChange(SettingChange.LowLatencyChange(!enabled)) }
             ))
         }
@@ -66,6 +82,7 @@ fun QuickActionsPanel(
                 name = stringResource(R.string.audio_priority),
                 detail = picker.current?.let { optionLabel(picker, it) } ?: stringResource(R.string.not_reported),
                 active = false,
+                icon = R.drawable.elite_priority,
                 onClick = { audioPickerOpen = true }
             ))
         }
@@ -74,6 +91,7 @@ fun QuickActionsPanel(
                 name = stringResource(R.string.quick_multipoint),
                 detail = stringResource(R.string.quick_manage),
                 active = false,
+                icon = R.drawable.elite_multipoint,
                 onClick = onOpenMultipoint
             ))
         }
@@ -94,29 +112,32 @@ fun QuickActionsPanel(
             ) {
                 rowEntries.forEach { item ->
                     Surface(
-                        modifier = Modifier.weight(1f).height(84.dp).clickable(onClick = item.onClick),
-                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 68.dp).then(
+                            if (item.toggle) Modifier.toggleable(value = item.active, role = Role.Switch, onValueChange = { item.onClick() })
+                            else Modifier.clickable(onClick = item.onClick)),
+                        shape = RoundedCornerShape(26.dp),
                         color = if (item.active) colors.primaryContainer else colors.surfaceContainerLow,
                         contentColor = if (item.active) colors.onPrimaryContainer else colors.onSurface
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 13.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = item.name,
-                                style = MaterialTheme.typography.labelMediumEmphasized,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = item.detail,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (item.active) colors.onPrimaryContainer.copy(alpha = 0.8f)
-                                    else colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(painterResource(item.icon), null, modifier = Modifier.size(20.dp), tint = if (item.active) colors.primary else colors.onSurfaceVariant)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(item.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(item.detail, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (item.toggle) {
+                                Box(
+                                    Modifier.size(width = 30.dp, height = 18.dp)
+                                        .background(if (item.active) colors.primary else colors.outlineVariant, CircleShape)
+                                        .padding(3.dp),
+                                    contentAlignment = if (item.active) Alignment.CenterEnd else Alignment.CenterStart
+                                ) {
+                                    Box(Modifier.size(12.dp).background(if (item.active) colors.onPrimary else colors.onSurfaceVariant, CircleShape))
+                                }
+                            } else {
+                                Text("›", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                            }
                         }
                     }
                 }

@@ -125,35 +125,35 @@ private fun robotoFlex(
 )
 
 val display = robotoFlex(
-    wght = 800f,
-    grad = 100f,
+    wght = 600f,
+    grad = 0f,
     wdth = 100f
 )
 
 val displayEmphasized = robotoFlex(
-    wght = 1000f,
-    slnt = -2f,
-    grad = 150f,
-    wdth = 150f,
+    wght = 650f,
+    slnt = 0f,
+    grad = 0f,
+    wdth = 100f,
 )
 
 val body = robotoFlex()
 
 val bodyEmphasized = robotoFlex(
-    wght = 600f,
-    wdth = 130f,
-    grad = 75f,
+    wght = 500f,
+    wdth = 100f,
+    grad = 0f,
 )
 
 val label = robotoFlex(
-    wght = 450f,
-    grad = 50f
+    wght = 400f,
+    grad = 0f
 )
 
 val labelEmphasized = robotoFlex(
-    wght = 600f,
-    wdth = 140f,
-    grad = 75f
+    wght = 500f,
+    wdth = 100f,
+    grad = 0f
 )
 
 
@@ -161,27 +161,19 @@ val labelEmphasized = robotoFlex(
 // Keep a readable hierarchy and reserve display sizes for genuine hero content.
 val MaterialTypography = Typography().run {
     copy(
-        titleSmall = titleSmall.copy(fontFamily = bodyEmphasized, fontSize = 16.sp, lineHeight = 22.sp),
-        titleMedium = titleMedium.copy(fontFamily = bodyEmphasized, fontSize = 18.sp, lineHeight = 24.sp),
-        titleLarge = titleLarge.copy(fontFamily = bodyEmphasized, fontSize = 21.sp, lineHeight = 27.sp),
-        titleSmallEmphasized = titleSmallEmphasized.copy(fontFamily = bodyEmphasized, fontSize = 16.sp, lineHeight = 22.sp),
-        titleMediumEmphasized = titleMediumEmphasized.copy(fontFamily = bodyEmphasized, fontSize = 18.sp, lineHeight = 24.sp),
-        titleLargeEmphasized = titleLargeEmphasized.copy(fontFamily = bodyEmphasized, fontSize = 21.sp, lineHeight = 27.sp),
-        headlineSmall = headlineSmall.copy(fontFamily = bodyEmphasized, fontSize = 23.sp, lineHeight = 29.sp),
-        headlineMedium = headlineMedium.copy(fontFamily = bodyEmphasized, fontSize = 26.sp, lineHeight = 32.sp),
-        headlineLarge = headlineLarge.copy(fontFamily = bodyEmphasized, fontSize = 29.sp, lineHeight = 36.sp),
-        bodySmall = bodySmall.copy(fontFamily = body, fontSize = 12.sp, lineHeight = 17.sp),
-        bodyMedium = bodyMedium.copy(fontFamily = body, fontSize = 14.sp, lineHeight = 20.sp),
-        bodyLarge = bodyLarge.copy(fontFamily = body, fontSize = 16.sp, lineHeight = 23.sp),
-        bodySmallEmphasized = bodySmallEmphasized.copy(fontFamily = bodyEmphasized, fontSize = 12.sp, lineHeight = 17.sp),
-        bodyMediumEmphasized = bodyMediumEmphasized.copy(fontFamily = bodyEmphasized, fontSize = 14.sp, lineHeight = 20.sp),
-        bodyLargeEmphasized = bodyLargeEmphasized.copy(fontFamily = bodyEmphasized, fontSize = 16.sp, lineHeight = 23.sp),
-        labelSmall = labelSmall.copy(fontFamily = label, fontSize = 11.sp, lineHeight = 15.sp),
-        labelMedium = labelMedium.copy(fontFamily = label, fontSize = 13.sp, lineHeight = 18.sp),
-        labelLarge = labelLarge.copy(fontFamily = label, fontSize = 15.sp, lineHeight = 20.sp),
-        labelSmallEmphasized = labelSmallEmphasized.copy(fontFamily = labelEmphasized, fontSize = 11.sp, lineHeight = 15.sp),
-        labelMediumEmphasized = labelMediumEmphasized.copy(fontFamily = labelEmphasized, fontSize = 14.sp, lineHeight = 19.sp),
-        labelLargeEmphasized = labelLargeEmphasized.copy(fontFamily = labelEmphasized, fontSize = 15.sp, lineHeight = 20.sp)
+        titleSmall = titleSmall.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 21.sp),
+        titleMedium = titleMedium.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 18.sp, lineHeight = 24.sp),
+        titleLarge = titleLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 23.sp, lineHeight = 30.sp),
+        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+        bodySmall = bodySmall.copy(fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
+        bodyMedium = bodyMedium.copy(fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
+        bodyLarge = bodyLarge.copy(fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 23.sp),
+        labelSmall = labelSmall.copy(fontWeight = FontWeight.Normal, fontSize = 12.sp),
+        labelMedium = labelMedium.copy(fontWeight = FontWeight.Medium, fontSize = 13.sp),
+        labelLarge = labelLarge.copy(fontWeight = FontWeight.Medium, fontSize = 14.sp),
+        labelMediumEmphasized = labelMediumEmphasized.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+        bodySmallEmphasized = bodySmallEmphasized.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 13.sp)
     )
 }
 

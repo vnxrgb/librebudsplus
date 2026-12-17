@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.ui.screens
 
+import io.github.librebuds.ui.components.OfficialArtwork
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.height
@@ -185,6 +198,28 @@ internal fun StyledListScope.WearExtraRows(model: SettingsModel, open: (PickerRe
     }
 }
 
+/** The actual custom values are editable; firmware preset curves are deliberately not invented. */
+@Composable
+internal fun CustomEqualizerCard(custom: CustomEqualizerModel, activeId: Int?, onChange: (SettingChange) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val title = stringResource(R.string.custom_presets)
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(24.dp)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(R.drawable.elite_audio), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.elite_custom_eq_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.elite_edit_eq))
+            }
+        }
+    }
+    CustomEqualizerSheet(open, title, custom, onChange, initialPreset = custom.presets.firstOrNull { it.id == activeId } ?: custom.freeSlot?.let { CustomPreset(it, List(Equalizer.BANDS) { 0 }, "") }) { open = false }
+}
+
 /** The custom presets row and its sheet: the saved presets, a new one, and the ten-band editor. */
 @Composable
 internal fun StyledListScope.CustomEqualizerRow(custom: CustomEqualizerModel, onChange: (SettingChange) -> Unit) {
@@ -200,9 +235,9 @@ internal fun StyledListScope.CustomEqualizerRow(custom: CustomEqualizerModel, on
 }
 
 @Composable
-private fun CustomEqualizerSheet(visible: Boolean, title: String, custom: CustomEqualizerModel, onChange: (SettingChange) -> Unit, onDismiss: () -> Unit) {
+private fun CustomEqualizerSheet(visible: Boolean, title: String, custom: CustomEqualizerModel, onChange: (SettingChange) -> Unit, initialPreset: CustomPreset? = null, onDismiss: () -> Unit) {
     // The preset being edited (null: the list of presets).
-    var editing by remember(visible) { mutableStateOf<CustomPreset?>(null) }
+    var editing by remember(visible) { mutableStateOf<CustomPreset?>(if (visible) initialPreset else null) }
     StyledBottomSheet(visible = visible, onDismiss = onDismiss, backdrop = rememberLayerBackdrop()) { _, _ ->
         Column(
             modifier = Modifier
@@ -210,8 +245,13 @@ private fun CustomEqualizerSheet(visible: Boolean, title: String, custom: Custom
                 .padding(bottom = 16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
             val preset = editing
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(if (preset == null) title else stringResource(R.string.elite_edit_eq_title),
+                    style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                if (preset != null) TextButton(onClick = { editing = null }) { Text(stringResource(R.string.elite_saved_presets)) }
+            }
             if (preset == null) {
                 StyledList {
                     custom.presets.forEach { saved ->
@@ -226,7 +266,9 @@ private fun CustomEqualizerSheet(visible: Boolean, title: String, custom: Custom
                 }
                 if (custom.freeSlot == null) Hint(stringResource(R.string.custom_preset_full))
             } else {
+                androidx.compose.runtime.key(preset.id) {
                 CustomEqualizerEditor(preset, existing = custom.presets.any { it.id == preset.id }, onChange = onChange, onDone = onDismiss)
+                }
             }
         }
     }
@@ -236,27 +278,63 @@ private val BAND_LABELS = listOf("60", "125", "250", "500", "1k", "2k", "4k", "8
 
 @Composable
 private fun CustomEqualizerEditor(preset: CustomPreset, existing: Boolean, onChange: (SettingChange) -> Unit, onDone: () -> Unit) {
-    val name = rememberTextFieldState(preset.name)
-    val focus = remember { FocusRequester() }
+    var name by remember(preset.id) { mutableStateOf(preset.name) }
     val gains = remember(preset.id) { mutableStateListOf(*preset.gains.toTypedArray()) }
-    fun currentName() = name.text.toString().trim().take(Equalizer.MAX_NAME_LENGTH).ifEmpty { preset.id.toString() }
-    Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StyledInputField(inputState = name, focusRequester = focus, placeholder = stringResource(R.string.custom_preset_name))
-        EqualizerCurve(
-            gains = gains.toList(),
-            minGain = Equalizer.MIN_GAIN,
-            maxGain = Equalizer.MAX_GAIN
+    var band by remember(preset.id) { mutableStateOf(0) }
+    fun currentName() = name.trim().take(Equalizer.MAX_NAME_LENGTH).ifEmpty { preset.id.toString() }
+    fun preview() = onChange(SettingChange.CustomEqualizer(preset.id, gains.toList(), currentName(), EqOperation.PREVIEW))
+    Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it.take(Equalizer.MAX_NAME_LENGTH) },
+            label = { Text(stringResource(R.string.custom_preset_name)) },
+            singleLine = true,
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth()
         )
-        BAND_LABELS.forEachIndexed { band, label ->
-            CommittingSlider(
-                label = stringResource(R.string.eq_band_hz, label),
-                value = gains[band],
-                range = Equalizer.MIN_GAIN..Equalizer.MAX_GAIN,
-                format = { if (it > 0) "+$it" else it.toString() },
-            ) { value ->
-                gains[band] = value
-                // The vendor app lets the earbuds play each change before it is saved.
-                onChange(SettingChange.CustomEqualizer(preset.id, gains.toList(), currentName(), EqOperation.PREVIEW))
+        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                EqualizerCurve(
+                    gains = gains.toList(),
+                    minGain = Equalizer.MIN_GAIN,
+                    maxGain = Equalizer.MAX_GAIN,
+                    onEdit = { index, gain -> band = index; gains[index] = gain },
+                    onCommit = { preview() }
+                )
+                Text(stringResource(R.string.elite_eq_band_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BAND_LABELS.indices.chunked(5).forEach { indices ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            indices.forEach { i ->
+                                val active = band == i
+                                Surface(shape = RoundedCornerShape(16.dp),
+                                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                                    modifier = Modifier.weight(1f).selectable(selected = active, role = Role.RadioButton, onClick = { band = i })) {
+                                    Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(BAND_LABELS[i], style = MaterialTheme.typography.labelSmall,
+                                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(if (gains[i] > 0) "+${gains[i]}" else gains[i].toString(),
+                                            style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.eq_band_hz, BAND_LABELS[band]), style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f))
+                    Text((if (gains[band] > 0) "+" else "") + gains[band] + " dB",
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                Slider(value = gains[band].toFloat(), onValueChange = { gains[band] = it.roundToInt() },
+                    onValueChangeFinished = { preview() },
+                    valueRange = Equalizer.MIN_GAIN.toFloat()..Equalizer.MAX_GAIN.toFloat(),
+                    steps = (Equalizer.MAX_GAIN - Equalizer.MIN_GAIN - 1).coerceAtLeast(0),
+                    modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { gains.indices.forEach { gains[it] = 0 }; preview() },
+                    modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.elite_eq_reset)) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -288,7 +366,7 @@ private fun CustomEqualizerEditor(preset: CustomPreset, existing: Boolean, onCha
  * earbuds out first. Leaving the screen stops any side still ringing.
  */
 @Composable
-internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRing: (Side, Boolean) -> Unit) {
+internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRing: (Side, Boolean) -> Unit, profileId: String? = null, address: String? = null) {
     val currentRinging by rememberUpdatedState(ringing)
     val ring by rememberUpdatedState(onRing)
     DisposableEffect(Unit) {
@@ -301,7 +379,7 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
     )
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(26.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -315,6 +393,7 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
                     val active = ringing[side] == true
                     Column(
                         modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
@@ -322,11 +401,12 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
                             style = MaterialTheme.typography.labelMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        OfficialArtwork(profileId,address,if (side == Side.LEFT) "find_left.png" else "find_right.png",null, Modifier.size(86.dp))
                         if (active) {
                             FilledTonalButton(
                                 onClick = { onRing(side, false) },
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(24.dp)
                             ) {
                                 Text(stringResource(R.string.find_stop), maxLines = 1)
                             }
@@ -334,7 +414,7 @@ internal fun FindEarbudsSection(ringing: Map<Side, Boolean>, note: String?, onRi
                             OutlinedButton(
                                 onClick = { onRing(side, true) },
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(24.dp)
                             ) {
                                 Text(stringResource(R.string.find_ring), maxLines = 1)
                             }

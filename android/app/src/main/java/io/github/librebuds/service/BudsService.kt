@@ -1,9 +1,9 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.service
 
+import io.github.librebuds.media.HuaweiMedia
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -20,6 +20,8 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -38,11 +40,6 @@ import io.github.librebuds.companion.isBluetoothOn
 import io.github.librebuds.companion.readDetectedBuds
 import io.github.librebuds.companion.trackPresence
 import io.github.librebuds.diag.EventLog
-import io.github.librebuds.overlay.ConnectionIslandSlot
-import io.github.librebuds.overlay.IslandHost
-import io.github.librebuds.overlay.IslandWindow
-import io.github.librebuds.overlay.islandBatteryLevel
-import io.github.librebuds.overlay.islandShouldShow
 import io.github.librebuds.popup.PopupPresenter
 import io.github.librebuds.state.AppPreferences
 import io.github.librebuds.state.BudsState
@@ -51,6 +48,11 @@ import io.github.librebuds.state.PairHistory
 import io.github.librebuds.state.PresentationGate
 import io.github.librebuds.state.batterySummary
 import io.github.librebuds.ui.components.ProductArt
+import io.github.librebuds.ui.model.NoiseControlMode
+import io.github.librebuds.ui.model.quickNoiseButtons
+import io.github.librebuds.ui.model.quickNoiseModes
+import io.github.librebuds.ui.model.quickLabel
+import io.github.librebuds.ui.theme.SurfacePalette
 import io.github.librebuds.ui.model.Battery
 import io.github.librebuds.ui.model.toUiBatteries
 import kotlinx.coroutines.Job
@@ -73,8 +75,17 @@ class BudsService : Service() {
     private val scope = MainScope()
     private var collector: Job? = null
     private val planner = AutoConnectPlanner()
-    private val notificationGate = PresentationGate<Pair<NotificationContent, String?>>()
-    private val islandGate = PresentationGate<Pair<IslandWindow, List<Battery>>>()
+    private val batteryAlerts by lazy { BatteryAlerts(this) }
+    private val notificationGate = PresentationGate<NotificationPresentation>()
+    private val appearanceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "accent_preset" || key == "amoled_black" || key == "show_off_mode" || key == "official_media_revision") {
+            val state = LibreBudsApp.from(this).controller.state.value
+            val content = notificationText(state)
+            notificationGate.publish(notificationPresentation(state, content)) {
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(state, content))
+            }
+        }
+    }
 
     // The latest connect launched by this service and the address it is for.
     private var connectJob: Job? = null
@@ -83,7 +94,6 @@ class BudsService : Service() {
 
     // Stopping with the latest startId never discards a START that is still being delivered.
     private var lastStartId = 0
-    private var island: IslandWindow? = null
     private var receiverRegistered = false
 
     // What evaluate() was asked for since the last decision; main thread only.
@@ -111,11 +121,8 @@ class BudsService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
-        val channel = NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel_connection), NotificationManager.IMPORTANCE_LOW).apply {
-            description = getString(R.string.notification_channel_connection_description)
-            setShowBadge(false)
-        }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        ConnectionNotificationSettings.ensureChannel(this)
+        getSharedPreferences("settings", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(appearanceListener)
         val filter = IntentFilter().apply { WATCHED_ACTIONS.forEach(::addAction) }
         // Only the system sends these protected broadcasts; exported just makes sure they are delivered.
         registerReceiver(bluetoothReceiver, filter, Context.RECEIVER_EXPORTED)
@@ -140,6 +147,7 @@ class BudsService : Service() {
     override fun onDestroy() {
         running = false
         alive = false
+        getSharedPreferences("settings", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(appearanceListener)
         if (receiverRegistered) unregisterReceiver(bluetoothReceiver)
         receiverRegistered = false
         AudioProfiles.removeListener(onProfilesRead)
@@ -148,9 +156,6 @@ class BudsService : Service() {
         // Nothing keeps a session alive without the service; drop it rather than leak it.
         val link = LibreBudsApp.from(this).controller.state.value.link
         if (link == LinkState.CONNECTED || link == LinkState.CONNECTING) LibreBudsApp.from(this).controller.disconnect()
-        ConnectionIslandSlot.unregister()
-        island?.forceClose()
-        island = null
         scope.cancel()
         super.onDestroy()
     }
@@ -158,7 +163,8 @@ class BudsService : Service() {
     private fun enterForeground(state: BudsState): Boolean = try {
         val content = notificationText(state)
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(state, content), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        notificationGate.remember(content to state.linkedAddress())
+        notificationGate.remember(notificationPresentation(state, content))
+        if (ConnectionNotificationSettings.isVisible(this)) PopupPresenter.cancelFallbackNotification(this)
         true
     } catch (e: ForegroundServiceStartNotAllowedException) {
         Log.w(TAG, "Not allowed to start the connection service now", e)
@@ -269,25 +275,15 @@ class BudsService : Service() {
             var previous: LinkState? = null
             controller.state.collect { state ->
                 planner.onState(state)
-                val islandWanted = islandShouldShow(
-                    previous = previous,
-                    current = state.link,
-                    enabled = AppPreferences(this@BudsService).showIsland,
-                    canDrawOverlays = Settings.canDrawOverlays(this@BudsService),
-                    popupShowing = PopupPresenter.isShowing(state.profileId),
-                )
-                if (islandWanted) {
-                    showIsland(state)
-                }
-                // Only repaint a visible island when its displayed batteries actually change.
-                island?.takeIf { islandHost.islandOpen }?.let { window ->
-                    val batteries = state.battery.toUiBatteries()
-                    islandGate.publish(window to batteries) { window.update(batteries) }
-                }
+                batteryAlerts.update(state)
+                PopupPresenter.onConnected(this@BudsService, state, previous)
                 // Settings, timestamps and unrelated reports do not change the notification.
                 val content = notificationText(state)
-                notificationGate.publish(content to state.linkedAddress()) {
+                notificationGate.publish(notificationPresentation(state, content)) {
                     manager.notify(NOTIFICATION_ID, notification(state, content))
+                    if (ConnectionNotificationSettings.isVisible(this@BudsService)) {
+                        PopupPresenter.cancelFallbackNotification(this@BudsService)
+                    }
                 }
                 // A link that just ended may leave another connected pair to switch to.
                 if (state.link == LinkState.CONNECTED || state.link == LinkState.TAKEN_OVER) {
@@ -334,32 +330,6 @@ class BudsService : Service() {
         }
     }
 
-    /** Shows the connection island; runs on the main thread, where the state collector runs. */
-    private fun showIsland(state: BudsState) {
-        if (islandHost.islandOpen) return
-        val window = IslandWindow(this)
-        island = window
-        // Removed at once (no close animation) when a case-open popup arrives, so they never overlap.
-        ConnectionIslandSlot.register(isOpen = { islandHost.islandOpen }, close = { window.forceClose() })
-        val shape = LibreBudsApp.from(this).registry.profiles.firstOrNull { it.id == state.profileId }?.art ?: "generic"
-        window.show(state.name ?: getString(R.string.app_name), islandBatteryLevel(state.battery), islandHost, ProductArt.thumbnail(shape, state.profileId))
-    }
-
-    private val islandHost = object : IslandHost {
-        override var islandOpen = false
-
-        override fun batteries(): List<Battery> = LibreBudsApp.from(this@BudsService).controller.state.value.battery.toUiBatteries()
-
-        override fun takeOver() {
-            val app = LibreBudsApp.from(this@BudsService)
-            app.appScope.launch { app.controller.takeOver() }
-        }
-
-        override fun openApp() {
-            startActivity(MainActivity.openIntent(this@BudsService, LibreBudsApp.from(this@BudsService).controller.state.value.linkedAddress()))
-        }
-    }
-
     /** Stops unless a newer START is still pending; that START then keeps the service running. */
     private fun stopService() {
         if (!stopSelfResult(lastStartId)) return
@@ -377,6 +347,41 @@ class BudsService : Service() {
             waiting = getString(R.string.notification_waiting),
         )
 
+    private data class NotificationPresentation(
+        val content: NotificationContent,
+        val address: String?,
+        val profileId: String,
+        val modes: List<NoiseControlMode>,
+        val selected: NoiseControlMode?,
+        val accent: Int,
+        val artworkRevision: Long,
+    )
+
+    private fun notificationPresentation(state: BudsState, content: NotificationContent) =
+        NotificationPresentation(content, state.linkedAddress(), state.profileId,
+            quickNoiseModes(this, state), NoiseControlMode.of(state.anc).takeIf { state.isConnected }, SurfacePalette(this).accent,HuaweiMedia.revisions.value)
+
+    private fun noiseNotification(state: BudsState, content: NotificationContent, modes: List<NoiseControlMode>): RemoteViews {
+        val selected = NoiseControlMode.of(state.anc)
+        val palette = SurfacePalette(this)
+        return RemoteViews(packageName, R.layout.notification_noise_controls).apply {
+            setTextViewText(R.id.quick_notification_title, content.title)
+            setTextViewText(R.id.quick_notification_text, content.text)
+            quickNoiseButtons.forEach { button ->
+                val visible = button.mode in modes
+                setViewVisibility(button.container, if (visible) View.VISIBLE else View.GONE)
+                if (visible) {
+                    val active = button.mode == selected
+                    val color = if (active) palette.onAccent else getColor(R.color.widget_text)
+                    setInt(button.container, "setBackgroundResource", if (active) palette.selectedDrawable else 0)
+                    setInt(button.icon, "setColorFilter", color)
+                    setTextColor(button.label, color)
+                    setOnClickPendingIntent(button.container, NoiseControlReceiver.intent(this@BudsService, state, button.mode.anc))
+                }
+            }
+        }
+    }
+
     private fun notification(state: BudsState, content: NotificationContent): Notification {
         val open = PendingIntent.getActivity(
             this, 0,
@@ -387,19 +392,26 @@ class BudsService : Service() {
         // the user turn this channel off, and this action goes straight there.
         val hide = PendingIntent.getActivity(
             this, 1,
-            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            ConnectionNotificationSettings.intent(this),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val modes = quickNoiseModes(this, state)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_buds)
-            .setColor(ContextCompat.getColor(this, R.color.notification_accent))
+            .setLargeIcon(HuaweiMedia.peek(state.profileId,HuaweiMedia.color(this,state.profileId,state.address),"media.png") ?: HuaweiMedia.peek(state.profileId,HuaweiMedia.color(this,state.profileId,state.address)))
+            .setColor(SurfacePalette(this).accent)
             .setContentTitle(content.title)
-            .setContentText(content.text)
+            .setContentText(NoiseControlMode.of(state.anc)?.takeIf { it in modes }?.let {
+                getString(R.string.quick_notification_summary, content.text, getString(it.quickLabel))
+            } ?: content.text)
             .setContentIntent(open)
-            .addAction(0, getString(R.string.notification_hide), hide)
+            .apply {
+                if (modes.isNotEmpty()) {
+                    setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                    setCustomBigContentView(noiseNotification(state, content, modes))
+                    setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                }
+            }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -410,8 +422,8 @@ class BudsService : Service() {
 
     companion object {
         private const val TAG = "BudsService"
-        private const val CHANNEL_ID = "connection"
-        private const val NOTIFICATION_ID = 1
+        private const val CHANNEL_ID = ConnectionNotificationSettings.CHANNEL_ID
+        private const val NOTIFICATION_ID = ConnectionNotificationSettings.NOTIFICATION_ID
         private const val ACTION_START = "io.github.librebuds.action.START"
         private const val EXTRA_ADDRESS = "address"
 
@@ -483,7 +495,7 @@ fun notificationContent(state: BudsState, appName: String, connected: String, co
     return when (state.link) {
         LinkState.CONNECTED -> NotificationContent(
             name,
-            listOfNotNull(state.device.model?.takeIf { it != state.name }, state.battery?.let(::batterySummary)).joinToString(" · ").ifEmpty { connected },
+            listOfNotNull(state.device.model?.takeIf { model -> !name.contains(model, ignoreCase = true) }, state.battery?.let(::batterySummary)).joinToString(" · ").ifEmpty { connected },
         )
         LinkState.CONNECTING -> NotificationContent(name, connecting)
         LinkState.TAKEN_OVER -> NotificationContent(name, takenOver)

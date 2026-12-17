@@ -56,12 +56,12 @@ object ProductArt {
             thumbnail = R.drawable.thumb_buds_freebuds_pro_5,
             case = R.drawable.battery_case_freebuds_pro_5,
         ),
-        // FreeBuds 6i intentionally reuses the FreeBuds Pro 5 artwork until dedicated 6i art is added.
+        // Black FreeBuds 6i: separate official model-specific artwork.
         "freebuds-6i" to ModelArt(
-            left = R.drawable.battery_bud_left_freebuds_pro_5,
-            right = R.drawable.battery_bud_right_freebuds_pro_5,
-            thumbnail = R.drawable.thumb_buds_freebuds_pro_5,
-            case = R.drawable.battery_case_freebuds_pro_5,
+            left = R.drawable.battery_bud_left_freebuds_6i,
+            right = R.drawable.battery_bud_right_freebuds_6i,
+            thumbnail = R.drawable.thumb_buds_freebuds_6i,
+            case = R.drawable.battery_case_freebuds_6i,
         ),
         "freebuds-pro-2" to ModelArt(
             left = R.drawable.battery_bud_left_freebuds_pro_2,
@@ -142,6 +142,11 @@ object ProductArt {
     fun thumbnail(shape: String, profileId: String? = null): Int =
         artwork(profileId)?.thumbnail
             ?: if (illustrationShape(shape, profileId) == "stem") R.drawable.thumb_buds_stem else R.drawable.thumb_buds_round
+
+    /** Full open-case product render for Home and the connection card. Other profiles retain their existing art. */
+    @DrawableRes
+    fun hero(shape: String, profileId: String? = null): Int =
+        if (profileId == "freebuds-6i") R.drawable.hero_freebuds_6i else thumbnail(shape, profileId)
 
     /** The case, the same canvas and baseline as [bud]. Shapeless: only [profileId] can override it. */
     @DrawableRes

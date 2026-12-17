@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.widget
 
+import io.github.librebuds.media.HuaweiMedia
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -27,7 +28,12 @@ class WidgetUpdater(
     private val noiseGate = PresentationGate<List<Any?>>()
     private val tileGate = PresentationGate<io.github.librebuds.qs.TileModel>()
 
+    private val appearanceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "accent_preset" || key == "show_off_mode" || key == "official_media_revision") scope.launch { runCatching { push(repository.state.value) } }
+    }
+
     fun start() {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(appearanceListener)
         scope.launch {
             repository.state.collect { state ->
                 // One failed push must not stop later updates.
@@ -38,7 +44,7 @@ class WidgetUpdater(
 
     private fun push(state: BudsState) {
         val battery = state.battery.takeIf { state.isConnected }
-        val batteryKey = listOf(battery?.left, battery?.right, battery?.case,
+        val batteryKey = listOf(state.profileId,HuaweiMedia.revisions.value,battery?.left, battery?.right, battery?.case,
             battery?.leftCharging, battery?.rightCharging, battery?.caseCharging)
         batteryGate.publish(batteryKey) {
             val manager = AppWidgetManager.getInstance(context)
@@ -46,7 +52,7 @@ class WidgetUpdater(
                 ?.let { manager.updateAppWidget(it, BatteryWidget.render(context, state)) }
         }
         val showOff = AppPreferences(context).showOffMode
-        val noiseKey = listOf(state.profileId, showOff, NoiseControlMode.of(state.anc).takeIf { state.isConnected })
+        val noiseKey = listOf(state.profileId, showOff, AppPreferences(context).accentPreset, NoiseControlMode.of(state.anc).takeIf { state.isConnected })
         noiseGate.publish(noiseKey) {
             val manager = AppWidgetManager.getInstance(context)
             manager.getAppWidgetIds(ComponentName(context, NoiseControlWidget::class.java)).takeIf { it.isNotEmpty() }

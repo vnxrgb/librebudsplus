@@ -17,7 +17,7 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit { putBoolean("onboarding_done", value) }
 
     var accentPreset: AccentPreset
-        get() = runCatching { AccentPreset.valueOf(prefs.getString("accent_preset", AccentPreset.MINT.name)!!) }.getOrDefault(AccentPreset.MINT)
+        get() = runCatching { AccentPreset.valueOf(prefs.getString("accent_preset", AccentPreset.VIOLET.name)!!) }.getOrDefault(AccentPreset.VIOLET)
         set(value) = prefs.edit { putString("accent_preset", value.name) }
 
     var amoledBlack: Boolean
@@ -47,11 +47,39 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean("popup_enabled", true)
         set(value) = prefs.edit { putBoolean("popup_enabled", value) }
 
-    /** How the case-open popup looks; the island at the top unless the user picked the card. */
+    /** How the case-open popup looks; the interactive card unless the user picked the island. */
     var popupStyle: PopupStyle
-        get() = runCatching { PopupStyle.valueOf(prefs.getString("popup_style", PopupStyle.ISLAND.name)!!) }
-            .getOrDefault(PopupStyle.ISLAND)
+        get() = runCatching { PopupStyle.valueOf(prefs.getString("popup_style", PopupStyle.CARD.name)!!) }
+            .getOrDefault(PopupStyle.CARD)
         set(value) = prefs.edit { putString("popup_style", value.name) }
+
+    var popupDurationSeconds: Int
+        get() = prefs.getInt("popup_duration_seconds", 0).takeIf { it in listOf(0, 5, 10, 15, 20) } ?: 0
+        set(value) = prefs.edit { putInt("popup_duration_seconds", value) }
+
+    var hidePopupInLandscape: Boolean
+        get() = prefs.getBoolean("hide_popup_landscape", false)
+        set(value) = prefs.edit { putBoolean("hide_popup_landscape", value) }
+
+    var hidePopupOnLockScreen: Boolean
+        get() = prefs.getBoolean("hide_popup_locked", true)
+        set(value) = prefs.edit { putBoolean("hide_popup_locked", value) }
+
+    var lowBatteryAlerts: Boolean
+        get() = prefs.getBoolean("low_battery_alerts", false)
+        set(value) = prefs.edit { putBoolean("low_battery_alerts", value) }
+
+    var chargeCompleteAlerts: Boolean
+        get() = prefs.getBoolean("charge_complete_alerts", false)
+        set(value) = prefs.edit { putBoolean("charge_complete_alerts", value) }
+
+    var batteryImbalanceAlerts: Boolean
+        get() = prefs.getBoolean("battery_imbalance_alerts", false)
+        set(value) = prefs.edit { putBoolean("battery_imbalance_alerts", value) }
+
+    var noiseHaptics: Boolean
+        get() = prefs.getBoolean("noise_haptics", true)
+        set(value) = prefs.edit { putBoolean("noise_haptics", value) }
 
     /** Wall-clock time the popup was last shown for a cooldown [key] (see `cooldownKey`). */
     fun lastPopupAt(key: String): Long? = PopupTimes.decode(prefs.getString("popup_times", null))[key]

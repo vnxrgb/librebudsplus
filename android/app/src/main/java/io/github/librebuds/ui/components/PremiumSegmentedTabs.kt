@@ -48,13 +48,13 @@ fun PremiumSegmentedTabs(
                     .clip(RoundedCornerShape(20.dp))
                     .clickable { onSelect(index) },
                 shape = RoundedCornerShape(20.dp),
-                color = if (active) colors.surfaceContainerHighest else colors.surfaceContainerLow,
-                contentColor = if (active) colors.onSurface else colors.onSurfaceVariant
+                color = if (active) colors.primaryContainer else colors.surfaceContainerLow,
+                contentColor = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant
             ) {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelMediumEmphasized,
+                        style = MaterialTheme.typography.labelLarge,
                         textAlign = TextAlign.Center,
                         maxLines = 1
                     )

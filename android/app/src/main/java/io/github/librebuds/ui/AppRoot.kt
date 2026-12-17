@@ -58,11 +58,9 @@ fun AppRoot(
     var amoledBlack by remember { mutableStateOf(preferences.amoledBlack) }
     var accentPreset by remember { mutableStateOf(preferences.accentPreset) }
     var showOffMode by remember { mutableStateOf(preferences.showOffMode) }
-    var showIsland by remember { mutableStateOf(preferences.showIsland) }
     var popupEnabled by remember { mutableStateOf(preferences.popupEnabled) }
     val context = LocalContext.current
     var demoMode by remember { mutableStateOf(preferences.demoMode) }
-    var popupStyle by remember { mutableStateOf(preferences.popupStyle) }
     val detection = rememberDetection()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val registry = remember { LibreBudsApp.from(context).registry }
@@ -159,11 +157,6 @@ fun AppRoot(
                             showOffMode = it
                             preferences.showOffMode = it
                         },
-                        showIsland = showIsland,
-                        onShowIslandChange = {
-                            showIsland = it
-                            preferences.showIsland = it
-                        },
                         popupEnabled = popupEnabled,
                         onPopupEnabledChange = {
                             popupEnabled = it
@@ -175,11 +168,7 @@ fun AppRoot(
                                 PopupPresenter.dismiss(context)
                             }
                         },
-                        popupStyle = popupStyle,
-                        onPopupStyleChange = {
-                            popupStyle = it
-                            preferences.popupStyle = it
-                        },
+                        deviceInfo = ui.state.device.takeIf { selected?.address.equals(ui.state.address, ignoreCase = true) && selected != null }?.let { listOf(it.model, it.firmware, it.serial) },
                         overlay = overlay,
                         onOpenAppInfo = { openAppDetailsSettings(context) },
                         companionPair = selected?.takeIf { it.address != DEMO_ADDRESS }?.label,

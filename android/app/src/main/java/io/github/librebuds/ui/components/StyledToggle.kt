@@ -41,6 +41,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -98,9 +99,9 @@ fun StyledToggle(
                 .fillMaxWidth()
                 .background(
                     if (m3eEnabled) if (header) MaterialTheme.colorScheme.primaryContainer else Color.Transparent else MaterialTheme.colorScheme.surface,
-                    RoundedCornerShape(if (m3eEnabled) (if (header) 64.dp else 16.dp) else 28.dp)
+                    RoundedCornerShape(if (m3eEnabled) (if (header) 64.dp else 24.dp) else 28.dp)
                 )
-                .clip(RoundedCornerShape(if (m3eEnabled) (if (header) 64.dp else 16.dp) else 28.dp))
+                .clip(RoundedCornerShape(if (m3eEnabled) (if (header) 64.dp else 24.dp) else 28.dp))
         ) {
             if (m3eEnabled) {
                 StyledToggleContent(
@@ -182,31 +183,31 @@ private fun StyledToggleContent(
 
     if (m3eEnabled) {
         val defaultShape = when {
-            count == 1 -> RoundedCornerShape(24.dp)
+            count == 1 -> RoundedCornerShape(26.dp)
 
             index == 0 -> RoundedCornerShape(
-                topStart = 24.dp,
-                topEnd = 24.dp,
-                bottomStart = 8.dp,
+                topStart = 26.dp,
+                topEnd = 26.dp,
+                bottomStart = 12.dp,
                 bottomEnd = 8.dp
             )
 
             index == count - 1 -> RoundedCornerShape(
-                topStart = 8.dp,
-                topEnd = 8.dp,
-                bottomStart = 24.dp,
+                topStart = 12.dp,
+                topEnd = 12.dp,
+                bottomStart = 26.dp,
                 bottomEnd = 24.dp
             )
 
-            else -> RoundedCornerShape(8.dp)
+            else -> RoundedCornerShape(12.dp)
         }
         Column {
             SegmentedListItem(
                 shapes = ListItemDefaults.shapes().copy(
                     shape = defaultShape,
-                    pressedShape = RoundedCornerShape(24.dp),
-                    selectedShape = RoundedCornerShape(24.dp),
-                    hoveredShape = RoundedCornerShape(24.dp),
+                    pressedShape = RoundedCornerShape(26.dp),
+                    selectedShape = RoundedCornerShape(26.dp),
+                    hoveredShape = RoundedCornerShape(26.dp),
                 ),
                 onClick = { onCheckedChange(!currentChecked) },
                 trailingContent = {
@@ -214,7 +215,8 @@ private fun StyledToggleContent(
                         checked = currentChecked,
                         onCheckedChange = onCheckedChange,
                         modifier = Modifier.padding(end = if (header) 8.dp else 0.dp),
-                        enabled = enabled
+                        enabled = enabled,
+                        colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.onPrimary, checkedTrackColor = MaterialTheme.colorScheme.primary)
                     )
                 },
                 supportingContent = description?.let {
@@ -232,7 +234,7 @@ private fun StyledToggleContent(
                 content = {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelMediumEmphasized,
+                        style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier
                             .padding(
                                 top = if (header) 8.dp else 4.dp,

@@ -41,14 +41,14 @@ private val QuickDark = darkColorScheme(
     onPrimary = Color(0xFF003936),
     primaryContainer = Color(0xFF23514F),
     onPrimaryContainer = Color(0xFFD1F7F2),
-    background = Color(0xFF0E1013),
+    background = Color(0xFF101116),
     onBackground = Color(0xFFF4F5F7),
-    surface = Color(0xFF191C20),
+    surface = Color(0xFF1A1B22),
     onSurface = Color(0xFFF4F5F7),
-    surfaceContainer = Color(0xFF0E1013),
-    surfaceContainerLow = Color(0xFF171A1E),
-    surfaceContainerHigh = Color(0xFF25292F),
-    surfaceContainerHighest = Color(0xFF2C3137),
+    surfaceContainer = Color(0xFF101116),
+    surfaceContainerLow = Color(0xFF1A1B22),
+    surfaceContainerHigh = Color(0xFF242630),
+    surfaceContainerHighest = Color(0xFF2E303B),
     outlineVariant = Color(0xFF454A50),
     onSurfaceVariant = Color(0xFFAFB8BD),
     secondaryContainer = Color(0xFF294743),
@@ -77,19 +77,20 @@ private val QuickLight = lightColorScheme(
 fun LibreBudsTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     amoledBlack: Boolean = false,
-    accentPreset: AccentPreset = AccentPreset.MINT,
+    accentPreset: AccentPreset = AccentPreset.VIOLET,
     content: @Composable () -> Unit
 ) {
     val initial = if (darkTheme) QuickDark else QuickLight
     val accent = if (darkTheme) accentPreset.dark else accentPreset.light
-    val base = initial.copy(primary = accent, primaryContainer = accent.copy(alpha = 0.25f), onPrimaryContainer = initial.onSurface)
+    val ink = if (darkTheme) Color(0xFF14141A) else Color.White
+    val base = initial.copy(primary = accent, onPrimary = ink, primaryContainer = accent.copy(alpha = 0.18f), onPrimaryContainer = initial.onSurface, secondary = accent, onSecondary = ink, secondaryContainer = accent.copy(alpha = 0.14f), onSecondaryContainer = initial.onSurface)
     val colorScheme = if (darkTheme && amoledBlack) base.copy(
         background = Color.Black,
         surfaceContainer = Color.Black,
-        surface = Color(0xFF0B0D0F),
-        surfaceContainerLow = Color(0xFF101215),
-        surfaceContainerHigh = Color(0xFF1B1E22),
-        surfaceContainerHighest = Color(0xFF262A2F)
+        surface = Color(0xFF121318),
+        surfaceContainerLow = Color(0xFF15161C),
+        surfaceContainerHigh = Color(0xFF21232B),
+        surfaceContainerHighest = Color(0xFF292B34)
     ) else base
 
     CompositionLocalProvider(

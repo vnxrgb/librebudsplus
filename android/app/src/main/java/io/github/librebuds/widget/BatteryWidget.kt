@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.widget
 
+import io.github.librebuds.media.HuaweiMedia
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -19,6 +20,10 @@ class BatteryWidget : AppWidgetProvider() {
         fun render(context: Context, state: BudsState): RemoteViews {
             val battery = state.battery.takeIf { state.isConnected }
             return RemoteViews(context.packageName, R.layout.widget_battery).apply {
+                val color = HuaweiMedia.color(context,state.profileId,state.address)
+                val art = HuaweiMedia.peek(state.profileId,color)
+                setViewVisibility(R.id.widget_product,if (art != null && state.isConnected) android.view.View.VISIBLE else android.view.View.GONE)
+                if (art != null) setImageViewBitmap(R.id.widget_product,art)
                 setTextViewText(R.id.widget_battery_left, level(battery?.left, battery?.leftCharging))
                 setTextViewText(R.id.widget_battery_right, level(battery?.right, battery?.rightCharging))
                 setTextViewText(R.id.widget_battery_case, level(battery?.case, battery?.caseCharging))

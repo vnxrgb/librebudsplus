@@ -65,16 +65,16 @@ fun StyledList(
             ) {
                 Text(
                     text = it,
-                    color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-                    style = if (m3eEnabled) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelSmallEmphasized
+                    color = if (m3eEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.sectionHeader,
+                    style = if (m3eEnabled) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelSmallEmphasized
                 )
             }
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (m3eEnabled) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp))
+                .background(if (m3eEnabled) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(28.dp))
         ) {
             if (m3eEnabled && description != null) {
                 Text(
